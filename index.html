@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DANCESOUL · 管理後台</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
+
+  :root {
+    --black: #0C0C0C;
+    --black-soft: #1B1B1B;
+    --black-softer: #262626;
+    --orange: #FF6A1A;
+    --orange-light: #FF8A4C;
+    --orange-dark: #D6540E;
+    --orange-pale: rgba(255,106,26,0.14);
+    --white: #FFFFFF;
+    --text-muted: #9C9C97;
+    --border: #2C2C2C;
+    --red: #FF4136;
+    --red-pale: rgba(255,65,54,0.14);
+    --sidebar-w: 200px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Noto Sans TC',sans-serif; background:var(--black); color:var(--white); display:flex; min-height:100vh; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--black-soft);
+    border-right: 1.5px solid var(--border);
+    display: flex; flex-direction: column;
+    position: fixed; top:0; left:0; bottom:0;
+  }
+  .sidebar-brand { padding: 26px 20px 18px; border-bottom: 1px solid var(--border); }
+  .sidebar-brand-name { font-size: 17px; font-weight: 900; letter-spacing: 3px; }
+  .sidebar-brand-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; letter-spacing: 1px; }
+  .sidebar-nav { flex: 1; padding: 14px 0; }
+  .nav-item {
+    padding: 12px 20px;
+    color: var(--text-muted);
+    font-size: 14px; font-weight: 500;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    letter-spacing: 0.5px;
+  }
+  .nav-item:hover { background: var(--black-softer); color: var(--white); }
+  .nav-item.active { background: var(--black-softer); color: var(--white); border-left-color: var(--orange); font-weight: 700; }
+
+  /* ── Main ── */
+  .main { margin-left: var(--sidebar-w); flex:1; display:flex; flex-direction:column; }
+  .topbar {
+    padding: 16px 28px;
+    border-bottom: 1.5px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .page-title { font-size: 19px; font-weight: 900; letter-spacing: 1px; }
+  .content { padding: 24px 28px; flex:1; }
+
+  .tab-page { display:none; }
+  .tab-page.active { display:block; }
+
+  .card {
+    background: var(--black-soft);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 18px;
+  }
+  .card-title { font-size: 14px; font-weight: 800; color: var(--orange-light); margin-bottom: 16px; letter-spacing: 1px; }
+
+  .toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom: 16px; }
+  .toolbar label { font-size: 13px; color: var(--text-muted); font-weight: 700; }
+  input[type=text], input[type=date], input[type=month], select {
+    padding: 9px 12px; font-size: 14px; font-family:'Noto Sans TC',sans-serif;
+    color: var(--white); background: var(--black-softer);
+    border: 1.5px solid var(--border); border-radius: 10px;
+  }
+  input:focus, select:focus { outline:none; border-color: var(--orange); }
+
+  .btn {
+    background: var(--orange); color: var(--black);
+    border:none; border-radius:10px; padding:9px 20px;
+    font-size:14px; font-weight:700; font-family:'Noto Sans TC',sans-serif; cursor:pointer;
+  }
+  .btn:hover { opacity:0.9; }
+  .btn-outline { background:transparent; color:var(--orange-light); border:1.5px solid var(--orange-dark); }
+  .btn-outline:hover { background:var(--orange-pale); }
+  .btn-danger { background:var(--red); color:var(--white); border:none; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:700; font-family:'Noto Sans TC',sans-serif; cursor:pointer; }
+  .btn-sm { padding:5px 12px; font-size:12px; border-radius:8px; }
+
+  .tbl-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { background: var(--black-softer); padding:10px 12px; text-align:left; font-size:12px; font-weight:800; color:var(--text-muted); letter-spacing:0.5px; white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background: var(--black-softer); }
+
+  .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:800; letter-spacing:0.5px; }
+  .badge-late { background:var(--red-pale); color:var(--red); }
+  .badge-ok { background:var(--orange-pale); color:var(--orange-light); }
+  .badge-off { background:var(--black-softer); color:var(--text-muted); }
+
+  .empty-hint { color:var(--text-muted); font-size:13px; padding:20px 0; text-align:center; }
+
+  .toast {
+    position: fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background: var(--orange); color: var(--black);
+    padding:10px 20px; border-radius:10px; font-size:14px; font-weight:700;
+    display:none; box-shadow: 0 4px 20px rgba(255,106,26,0.35);
+  }
+  .toast.show { display:block; }
+
+  .stat-row { display:grid; grid-template-columns: repeat(3,1fr); gap:14px; margin-bottom:18px; }
+  .stat-card { background: var(--black-soft); border:1.5px solid var(--border); border-radius:14px; padding:18px; }
+  .stat-label { font-size:11px; color:var(--text-muted); font-weight:700; letter-spacing:1px; margin-bottom:6px; }
+  .stat-val { font-size:26px; font-weight:900; color:var(--orange-light); line-height:1; }
+
+  /* ── Print ── */
+  #printArea { display:none; }
+  @media print {
+    body * { visibility:hidden; }
+    #printArea, #printArea * { visibility:visible; }
+    #printArea { display:block !important; position:absolute; top:0; left:0; width:100%; background:#FFF; color:#000; padding:20px; }
+    #printArea table { width:100%; border-collapse:collapse; font-size:12px; }
+    #printArea th, #printArea td { border:1px solid #999; padding:6px 8px; text-align:left; }
+    #printArea th { background:#EEE; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <div class="sidebar-brand-name">DANCESOUL</div>
+    <div class="sidebar-brand-sub">管理後台</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active" data-tab="employees" onclick="switchTab('employees')">員工管理</div>
+    <div class="nav-item" data-tab="attendance" onclick="switchTab('attendance')">打卡紀錄</div>
+    <div class="nav-item" data-tab="payroll" onclick="switchTab('payroll')">月薪資試算</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">員工管理</div>
+  </div>
+  <div class="content">
+
+    <!-- ① 員工管理 -->
+    <div class="tab-page active" id="tab-employees">
+      <div class="card">
+        <div class="card-title">新增員工</div>
+        <div class="toolbar">
+          <input type="text" id="newEmpName" placeholder="員工姓名">
+          <button class="btn" onclick="addEmployee()">新增</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">員工名單</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>員工ID</th><th>姓名</th><th>狀態</th><th>操作</th></tr></thead>
+            <tbody id="empTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② 打卡紀錄 -->
+    <div class="tab-page" id="tab-attendance">
+      <div class="card">
+        <div class="card-title">查詢區間</div>
+        <div class="toolbar">
+          <label>從</label>
+          <input type="date" id="attStart">
+          <label>到</label>
+          <input type="date" id="attEnd">
+          <label>員工</label>
+          <select id="attEmpFilter"><option value="">全部員工</option></select>
+          <button class="btn" onclick="loadAttendance()">查詢</button>
+          <button class="btn btn-outline" onclick="printAttendance()">列印 / 匯出</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>日期</th><th>員工</th><th>類型</th><th>時間</th><th>狀態</th><th>遲到(分)</th><th>早退(分)</th></tr></thead>
+            <tbody id="attTableBody"><tr><td colspan="7" class="empty-hint">請選擇區間後查詢</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ③ 月薪資試算 -->
+    <div class="tab-page" id="tab-payroll">
+      <div class="card">
+        <div class="card-title">選擇月份</div>
+        <div class="toolbar">
+          <input type="month" id="payrollMonth">
+          <button class="btn" onclick="loadPayroll()">試算</button>
+          <button class="btn btn-outline" onclick="printPayroll()">列印 / 匯出</button>
+        </div>
+        <div class="stat-row" id="payrollStats" style="display:none">
+          <div class="stat-card"><div class="stat-label">總工時</div><div class="stat-val" id="statHours">—</div></div>
+          <div class="stat-card"><div class="stat-label">應付薪資</div><div class="stat-val" id="statGross">—</div></div>
+          <div class="stat-card"><div class="stat-label">遲到扣款</div><div class="stat-val" id="statDeduction">—</div></div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>員工</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>實付薪資</th></tr></thead>
+            <tbody id="payrollTableBody"><tr><td colspan="6" class="empty-hint">請選擇月份後試算</td></tr></tbody>
+          </table>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:14px">
+          PT 統一時薪 196 元/時，無累進級距。遲到扣款＝遲到分鐘 × 196 ÷ 60。此試算不含正職／月薪人員。
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  設定區：填入你的 Apps Script URL（跟打卡頁同一個）
+// ══════════════════════════════════════════
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyt3ACXeHVivam-RofGPdc9GwbujNufoW55gWTsVbEq7ehiA8iKm0xxGqa2ArRaotcuqg/exec';
+
+let employees = [];
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+async function apiFetch(action, data={}) {
+  const params = new URLSearchParams({ action, ...data });
+  const res = await fetch(`${APPS_SCRIPT_URL}?${params}`);
+  return res.json();
+}
+
+const TAB_TITLES = { employees:'員工管理', attendance:'打卡紀錄', payroll:'月薪資試算' };
+function switchTab(name) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.tab === name));
+  document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  document.getElementById('pageTitle').textContent = TAB_TITLES[name];
+}
+
+// ══════════════════════════════════════════
+//  ① 員工管理
+// ══════════════════════════════════════════
+async function loadEmployees() {
+  if (!APPS_SCRIPT_URL) { employees = []; renderEmpTable(); return; }
+  try {
+    const res = await apiFetch('getAllEmployees');
+    employees = res.employees || [];
+  } catch(e) { toast('載入員工失敗'); }
+  renderEmpTable();
+  renderEmpFilterOptions();
+}
+function renderEmpTable() {
+  const body = document.getElementById('empTableBody');
+  if (!employees.length) { body.innerHTML = '<tr><td colspan="4" class="empty-hint">尚無員工資料</td></tr>'; return; }
+  body.innerHTML = employees.map(e => `
+    <tr>
+      <td>${e.id}</td>
+      <td>${e.name}</td>
+      <td>${e.status === '離職' ? '<span class="badge badge-off">離職</span>' : '<span class="badge badge-ok">在職</span>'}</td>
+      <td>
+        ${e.status === '離職'
+          ? `<button class="btn-danger btn-sm" onclick="setStatus('${e.id}','在職')">恢復在職</button>`
+          : `<button class="btn-danger btn-sm" onclick="setStatus('${e.id}','離職')">設為離職</button>`}
+      </td>
+    </tr>`).join('');
+}
+function renderEmpFilterOptions() {
+  const sel = document.getElementById('attEmpFilter');
+  sel.innerHTML = '<option value="">全部員工</option>' + employees.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+}
+async function addEmployee() {
+  const name = document.getElementById('newEmpName').value.trim();
+  if (!name) { toast('請輸入員工姓名'); return; }
+  if (!APPS_SCRIPT_URL) { toast('尚未連接後端'); return; }
+  try {
+    const res = await apiFetch('addEmployee', { name });
+    if (res.success) {
+      toast(`已新增員工：${name}`);
+      document.getElementById('newEmpName').value = '';
+      loadEmployees();
+    } else toast(res.message || '新增失敗');
+  } catch(e) { toast('連線失敗'); }
+}
+async function setStatus(empId, status) {
+  if (!confirm(`確定要將此員工設為「${status}」？`)) return;
+  try {
+    const res = await apiFetch('setEmployeeStatus', { empId, status });
+    if (res.success) { toast('已更新'); loadEmployees(); }
+    else toast(res.message || '更新失敗');
+  } catch(e) { toast('連線失敗'); }
+}
+
+// ══════════════════════════════════════════
+//  ② 打卡紀錄
+// ══════════════════════════════════════════
+let attRecords = [];
+const TYPE_LABEL = { in:'上班', out:'下班', break:'休息開始', break_end:'休息結束' };
+
+function initAttDefaults() {
+  const today = new Date();
+  const start = new Date(today); start.setDate(today.getDate() - 6);
+  document.getElementById('attStart').value = toDateStr(start);
+  document.getElementById('attEnd').value = toDateStr(today);
+}
+function toDateStr(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+async function loadAttendance() {
+  const startDate = document.getElementById('attStart').value;
+  const endDate = document.getElementById('attEnd').value;
+  const empId = document.getElementById('attEmpFilter').value;
+  if (!startDate || !endDate) { toast('請選擇日期區間'); return; }
+  if (!APPS_SCRIPT_URL) { toast('尚未連接後端'); return; }
+  try {
+    const res = await apiFetch('getAttendanceRange', { startDate, endDate, empId });
+    attRecords = res.records || [];
+    renderAttTable();
+  } catch(e) { toast('查詢失敗'); }
+}
+function renderAttTable() {
+  const body = document.getElementById('attTableBody');
+  if (!attRecords.length) { body.innerHTML = '<tr><td colspan="7" class="empty-hint">此區間查無打卡紀錄</td></tr>'; return; }
+  body.innerHTML = attRecords.map(r => {
+    let badge = '';
+    if (r.status === 'late') badge = '<span class="badge badge-late">遲到</span>';
+    else if (r.status === 'early') badge = '<span class="badge badge-late">早退</span>';
+    else if (r.type === 'in') badge = '<span class="badge badge-ok">準時</span>';
+    return `<tr>
+      <td>${r.date}</td><td>${r.name}</td><td>${TYPE_LABEL[r.type]||r.type}</td>
+      <td>${r.time}</td><td>${badge}</td>
+      <td>${r.lateMinutes||0}</td><td>${r.earlyMinutes||0}</td>
+    </tr>`;
+  }).join('');
+}
+function printAttendance() {
+  if (!attRecords.length) { toast('沒有可列印的資料'); return; }
+  const start = document.getElementById('attStart').value;
+  const end = document.getElementById('attEnd').value;
+  let html = `<h2>DANCESOUL 打卡紀錄</h2><div style="font-size:12px;color:#555;margin-bottom:14px">${start} ～ ${end}</div>`;
+  html += '<table><thead><tr><th>日期</th><th>員工</th><th>類型</th><th>時間</th><th>狀態</th><th>遲到(分)</th><th>早退(分)</th></tr></thead><tbody>';
+  attRecords.forEach(r => {
+    const statusLabel = r.status === 'late' ? '遲到' : r.status === 'early' ? '早退' : (r.type==='in' ? '準時' : '—');
+    html += `<tr><td>${r.date}</td><td>${r.name}</td><td>${TYPE_LABEL[r.type]||r.type}</td><td>${r.time}</td><td>${statusLabel}</td><td>${r.lateMinutes||0}</td><td>${r.earlyMinutes||0}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('printArea').innerHTML = html;
+  window.print();
+}
+
+// ══════════════════════════════════════════
+//  ③ 月薪資試算
+// ══════════════════════════════════════════
+let payrollRows = [];
+function initPayrollDefault() {
+  const now = new Date();
+  document.getElementById('payrollMonth').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+}
+async function loadPayroll() {
+  const month = document.getElementById('payrollMonth').value;
+  if (!month) { toast('請選擇月份'); return; }
+  if (!APPS_SCRIPT_URL) { toast('尚未連接後端'); return; }
+  try {
+    const res = await apiFetch('getPayroll', { month });
+    payrollRows = res.payroll || [];
+    renderPayrollTable();
+  } catch(e) { toast('試算失敗'); }
+}
+function renderPayrollTable() {
+  const body = document.getElementById('payrollTableBody');
+  const statsEl = document.getElementById('payrollStats');
+  if (!payrollRows.length) {
+    body.innerHTML = '<tr><td colspan="6" class="empty-hint">此月份查無工時紀錄</td></tr>';
+    statsEl.style.display = 'none';
+    return;
+  }
+  body.innerHTML = payrollRows.map(r => `
+    <tr>
+      <td>${r.name}</td><td>${r.hours}</td><td>$${r.grossWage}</td>
+      <td>${r.lateMinutes}</td><td>$${r.deduction}</td><td><b>$${r.netWage}</b></td>
+    </tr>`).join('');
+
+  const totalHours = payrollRows.reduce((s,r)=>s+r.hours,0);
+  const totalGross = payrollRows.reduce((s,r)=>s+r.grossWage,0);
+  const totalDed = payrollRows.reduce((s,r)=>s+r.deduction,0);
+  document.getElementById('statHours').textContent = totalHours.toFixed(1);
+  document.getElementById('statGross').textContent = `$${totalGross.toFixed(0)}`;
+  document.getElementById('statDeduction').textContent = `$${totalDed.toFixed(0)}`;
+  statsEl.style.display = '';
+}
+function printPayroll() {
+  if (!payrollRows.length) { toast('沒有可列印的資料'); return; }
+  const month = document.getElementById('payrollMonth').value;
+  let html = `<h2>DANCESOUL 月薪資試算</h2><div style="font-size:12px;color:#555;margin-bottom:14px">${month}</div>`;
+  html += '<table><thead><tr><th>員工</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>實付薪資</th></tr></thead><tbody>';
+  payrollRows.forEach(r => {
+    html += `<tr><td>${r.name}</td><td>${r.hours}</td><td>$${r.grossWage}</td><td>${r.lateMinutes}</td><td>$${r.deduction}</td><td>$${r.netWage}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('printArea').innerHTML = html;
+  window.print();
+}
+
+// ── 初始化 ──
+initAttDefaults();
+initPayrollDefault();
+loadEmployees();
+</script>
+</body>
+</html>
