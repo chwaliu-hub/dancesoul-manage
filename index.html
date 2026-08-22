@@ -156,6 +156,11 @@
         <div class="card-title">新增員工</div>
         <div class="toolbar">
           <input type="text" id="newEmpName" placeholder="員工姓名">
+          <select id="newEmpWageType" onchange="toggleWageLabel()">
+            <option value="PT">PT（時薪）</option>
+            <option value="正職">正職（月薪）</option>
+          </select>
+          <input type="text" id="newEmpWage" placeholder="時薪（預設 196）">
           <button class="btn" onclick="addEmployee()">新增</button>
         </div>
       </div>
@@ -163,7 +168,7 @@
         <div class="card-title">員工名單</div>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>員工ID</th><th>姓名</th><th>狀態</th><th>操作</th></tr></thead>
+            <thead><tr><th>員工ID</th><th>姓名</th><th>類型</th><th>薪資</th><th>狀態</th><th>操作</th></tr></thead>
             <tbody id="empTableBody"></tbody>
           </table>
         </div>
@@ -209,12 +214,12 @@
         </div>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>員工</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>實付薪資</th></tr></thead>
+            <thead><tr><th>員工</th><th>類型</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>實付薪資</th></tr></thead>
             <tbody id="payrollTableBody"><tr><td colspan="6" class="empty-hint">請選擇月份後試算</td></tr></tbody>
           </table>
         </div>
         <div style="font-size:12px;color:var(--text-muted);margin-top:14px">
-          PT 統一時薪 196 元/時，無累進級距。遲到扣款＝遲到分鐘 × 196 ÷ 60。此試算不含正職／月薪人員。
+          PT 時薪、遲到扣款＝遲到分鐘 × 個人時薪 ÷ 60。正職為固定月薪，不受工時／遲到影響，表格中的工時僅供參考。
         </div>
       </div>
     </div>
@@ -257,6 +262,10 @@ function switchTab(name) {
 // ══════════════════════════════════════════
 //  ① 員工管理
 // ══════════════════════════════════════════
+function toggleWageLabel() {
+  const type = document.getElementById('newEmpWageType').value;
+  document.getElementById('newEmpWage').placeholder = type === '正職' ? '月薪金額' : '時薪（預設 196）';
+}
 async function loadEmployees() {
   if (!APPS_SCRIPT_URL) { employees = []; renderEmpTable(); return; }
   try {
@@ -268,18 +277,33 @@ async function loadEmployees() {
 }
 function renderEmpTable() {
   const body = document.getElementById('empTableBody');
-  if (!employees.length) { body.innerHTML = '<tr><td colspan="4" class="empty-hint">尚無員工資料</td></tr>'; return; }
+  if (!employees.length) { body.innerHTML = '<tr><td colspan="6" class="empty-hint">尚無員工資料</td></tr>'; return; }
   body.innerHTML = employees.map(e => `
     <tr>
       <td>${e.id}</td>
       <td>${e.name}</td>
+      <td>${e.wageType === '正職' ? '正職' : 'PT'}</td>
+      <td>${e.wageType === '正職' ? `$${e.wage}/月` : `$${e.wage}/時`}</td>
       <td>${e.status === '離職' ? '<span class="badge badge-off">離職</span>' : '<span class="badge badge-ok">在職</span>'}</td>
       <td>
+        <button class="btn-danger btn-sm" style="background:var(--orange-dark)" onclick="editWage('${e.id}','${e.wageType}',${e.wage})">改薪資</button>
         ${e.status === '離職'
           ? `<button class="btn-danger btn-sm" onclick="setStatus('${e.id}','在職')">恢復在職</button>`
           : `<button class="btn-danger btn-sm" onclick="setStatus('${e.id}','離職')">設為離職</button>`}
       </td>
     </tr>`).join('');
+}
+async function editWage(empId, currentType, currentWage) {
+  const type = prompt('薪資類型（輸入 PT 或 正職）', currentType) ;
+  if (type === null) return;
+  const wt = type.trim() === '正職' ? '正職' : 'PT';
+  const wageInput = prompt(wt === '正職' ? '月薪金額' : '時薪金額', currentWage);
+  if (wageInput === null) return;
+  try {
+    const res = await apiFetch('updateEmployeeWage', { empId, wageType: wt, wage: wageInput });
+    if (res.success) { toast('薪資已更新'); loadEmployees(); }
+    else toast(res.message || '更新失敗');
+  } catch(e) { toast('連線失敗'); }
 }
 function renderEmpFilterOptions() {
   const sel = document.getElementById('attEmpFilter');
@@ -287,13 +311,16 @@ function renderEmpFilterOptions() {
 }
 async function addEmployee() {
   const name = document.getElementById('newEmpName').value.trim();
+  const wageType = document.getElementById('newEmpWageType').value;
+  const wage = document.getElementById('newEmpWage').value.trim();
   if (!name) { toast('請輸入員工姓名'); return; }
   if (!APPS_SCRIPT_URL) { toast('尚未連接後端'); return; }
   try {
-    const res = await apiFetch('addEmployee', { name });
+    const res = await apiFetch('addEmployee', { name, wageType, wage });
     if (res.success) {
       toast(`已新增員工：${name}`);
       document.getElementById('newEmpName').value = '';
+      document.getElementById('newEmpWage').value = '';
       loadEmployees();
     } else toast(res.message || '新增失敗');
   } catch(e) { toast('連線失敗'); }
@@ -385,13 +412,15 @@ function renderPayrollTable() {
   const body = document.getElementById('payrollTableBody');
   const statsEl = document.getElementById('payrollStats');
   if (!payrollRows.length) {
-    body.innerHTML = '<tr><td colspan="6" class="empty-hint">此月份查無工時紀錄</td></tr>';
+    body.innerHTML = '<tr><td colspan="7" class="empty-hint">此月份查無工時紀錄</td></tr>';
     statsEl.style.display = 'none';
     return;
   }
   body.innerHTML = payrollRows.map(r => `
     <tr>
-      <td>${r.name}</td><td>${r.hours}</td><td>$${r.grossWage}</td>
+      <td>${r.name}</td><td>${r.wageType === '正職' ? '正職' : 'PT'}</td>
+      <td>${r.hours}${r.wageType === '正職' ? '（僅供參考）' : ''}</td>
+      <td>$${r.grossWage}</td>
       <td>${r.lateMinutes}</td><td>$${r.deduction}</td><td><b>$${r.netWage}</b></td>
     </tr>`).join('');
 
@@ -407,9 +436,9 @@ function printPayroll() {
   if (!payrollRows.length) { toast('沒有可列印的資料'); return; }
   const month = document.getElementById('payrollMonth').value;
   let html = `<h2>DANCESOUL 月薪資試算</h2><div style="font-size:12px;color:#555;margin-bottom:14px">${month}</div>`;
-  html += '<table><thead><tr><th>員工</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>實付薪資</th></tr></thead><tbody>';
+  html += '<table><thead><tr><th>員工</th><th>類型</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>實付薪資</th></tr></thead><tbody>';
   payrollRows.forEach(r => {
-    html += `<tr><td>${r.name}</td><td>${r.hours}</td><td>$${r.grossWage}</td><td>${r.lateMinutes}</td><td>$${r.deduction}</td><td>$${r.netWage}</td></tr>`;
+    html += `<tr><td>${r.name}</td><td>${r.wageType==='正職'?'正職':'PT'}</td><td>${r.hours}</td><td>$${r.grossWage}</td><td>${r.lateMinutes}</td><td>$${r.deduction}</td><td>$${r.netWage}</td></tr>`;
   });
   html += '</tbody></table>';
   document.getElementById('printArea').innerHTML = html;
