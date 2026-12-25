@@ -170,6 +170,34 @@
   .hr-item { display:flex; gap:14px; align-items:center; padding:9px 12px; border-bottom:1px solid var(--border); }
   .hr-item span:nth-last-child(2) { flex:1; }
   .hr-item.old { color:var(--text-muted); }
+
+  /* ── 手機、平板：選單移到上方，員工改成一人一張卡片，編輯按鈕才不會被擠出畫面 ── */
+  @media screen and (max-width:1000px) {
+    body { flex-direction:column; }
+    .sidebar { position:static; width:100%; height:auto; }
+    .sidebar-brand { padding:14px 16px; }
+    .sidebar .brand-logo { width:150px; }
+    .sidebar-nav { display:flex; padding:0; }
+    .nav-item { flex:1; justify-content:center; text-align:center; padding:14px 6px; font-size:16px; border-left:none; border-bottom:3px solid transparent; }
+    .nav-item.active { border-bottom-color:var(--orange); }
+    .main { margin-left:0; width:100%; }
+    .topbar { padding:12px 16px; } .content { padding:16px 12px; } .card { padding:16px; }
+    #hrContent thead { display:none; }
+    #hrContent table, #hrContent tbody { display:block; }
+    #hrContent tr { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px 4px; border-bottom:1px solid var(--border); }
+    #hrContent td { display:block; padding:0 !important; border:none; background:none !important; }
+    #hrContent td:first-child, #hrContent td:last-child { grid-column:1 / -1; }
+    #hrContent td:first-child b { font-size:20px; }
+    #hrContent td:last-child { display:flex; gap:8px; }
+    #hrContent td:last-child .btn-sm { flex:1; min-height:46px; font-size:16px; }
+    #hrContent td:not(:first-child):not(:last-child)::before { display:block; font-size:13px; color:var(--text-muted); }
+    #hrContent td:nth-child(2)::before { content:'類型・薪資'; }
+    #hrContent td:nth-child(3)::before { content:'單位・職稱'; }
+    #hrContent td:nth-child(4)::before { content:'到職日'; }
+    #hrContent td:nth-child(5)::before { content:'特休剩餘'; }
+    #hrContent td:nth-child(6)::before { content:'補休剩餘'; }
+    #hrContent td:nth-child(7)::before { content:'打卡・排班'; }
+  }
 </style>
 </head>
 <body>
