@@ -343,6 +343,7 @@
       <label>狀態<select id="hStatus"><option>在職</option><option>離職</option></select></label>
       <label class="check"><input type="checkbox" id="hClock" onchange="syncRoster()"> 需要打卡</label>
       <label class="check"><input type="checkbox" id="hRoster"> 需要排班</label>
+      <label class="check"><input type="checkbox" id="hOffsite"> 可以外勤打卡（不用掃 QR Code）</label>
       <label>所屬單位<select id="hUnit"><option value="">未填</option><option value="STUDIO">舞蹈教室</option><option value="CASE">CASE</option><option value="BENSE">本勢娛樂</option></select></label>
       <label>職稱<input type="text" id="hTitle"></label>
       <label>到職日<input type="date" id="hStart"></label>
@@ -558,7 +559,7 @@ function renderAttTable() {
     else if (r.type === 'in') badge = '<span class="badge badge-ok">準時</span>';
     return `<tr>
       <td>${r.date}</td><td>${esc(r.name)}</td><td>${TYPE_LABEL[r.type]||r.type}</td>
-      <td>${r.time}</td><td>${badge}${r.edited ? ` <span class="badge badge-off">${esc(r.edited)}</span>` : ''}</td>
+      <td>${r.time}</td><td>${badge}${r.edited ? ` <span class="badge badge-off">${esc(r.edited)}</span>` : ''}${r.place ? `<br>${esc(r.place)}` : ''}</td>
       <td>${r.lateMinutes||0}</td><td>${r.earlyMinutes||0}</td>
       <td><button class="btn btn-outline btn-sm" onclick="openPunch(attRecords[${i}], true)">修改</button></td>
     </tr>`;
@@ -572,7 +573,7 @@ function printAttendance() {
   html += '<table><thead><tr><th>日期</th><th>員工</th><th>類型</th><th>時間</th><th>狀態</th><th>遲到(分)</th><th>早退(分)</th></tr></thead><tbody>';
   attRecords.forEach(r => {
     const statusLabel = r.status === 'late' ? '遲到' : r.status === 'early' ? '早退' : (r.type==='in' ? '準時' : '—');
-    html += `<tr><td>${r.date}</td><td>${esc(r.name)}</td><td>${TYPE_LABEL[r.type]||r.type}</td><td>${r.time}</td><td>${statusLabel}${r.edited ? `（${esc(r.edited)}）` : ''}</td><td>${r.lateMinutes||0}</td><td>${r.earlyMinutes||0}</td></tr>`;
+    html += `<tr><td>${r.date}</td><td>${esc(r.name)}</td><td>${TYPE_LABEL[r.type]||r.type}</td><td>${r.time}</td><td>${statusLabel}${r.edited ? `（${esc(r.edited)}）` : ''}${r.place ? `<br>${esc(r.place)}` : ''}</td><td>${r.lateMinutes||0}</td><td>${r.earlyMinutes||0}</td></tr>`;
   });
   html += '</tbody></table>';
   document.getElementById('printArea').innerHTML = html;
@@ -799,7 +800,7 @@ function renderStaff() {
     const leave = !l ? none : l.end ? `<b class="hr-low">${l.left}</b> / ${l.total} 天<small class="${l.end <= soon && l.left > 0 ? 'hr-low' : ''}">${l.end} 到期</small>` : `0 天<small>${l.start} 起給假</small>`;
     return `<tr class="${e.status === '離職' ? 'left' : ''}"><td><b>${esc(main)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${e.status === '離職' ? '<small>離職</small>' : ''}</td><td>${pay}</td>
       <td>${esc(UNIT_NAMES[e.unit] || e.unit) || none}<small>${esc(e.title)}</small></td><td>${e.startDate ? `${esc(e.startDate)}<small>${Math.floor(m/12)}年${m%12}個月</small>` : none}</td>
-      <td>${leave}</td><td>${c.left} 小時</td><td>${!e.clock ? '不用打卡' : (e.roster ? '打卡＋排班' : '只打卡') + `<small>${e.phone ? '已綁手機' : '還沒綁手機'}</small>`}</td>
+      <td>${leave}</td><td>${c.left} 小時</td><td>${!e.clock ? '不用打卡' : (e.roster ? '打卡＋排班' : '只打卡') + `<small>${e.phone ? '已綁手機' : '還沒綁手機'}${e.offsite ? '・可外勤' : ''}</small>`}</td>
       <td data-i="${staff.indexOf(e)}"><button class="btn btn-outline btn-sm" data-do="edit">編輯</button> <button class="btn btn-outline btn-sm" data-do="leave">特休</button> <button class="btn btn-outline btn-sm" data-do="comp">補休</button></td></tr>`;
   }).join('') + '</tbody></table></div>';
 }
@@ -818,15 +819,17 @@ function openStaff(e) {
   $('staffTitle').textContent = e ? `編輯員工・${e.nick || e.name}` : '新增員工';
   const v = e || { unit:'STUDIO', leaveType:'anniversary', status:'在職', clock:true, roster:true };
   Object.entries(STAFF_FIELDS).forEach(([k, id]) => { $(id).value = v[k] || ''; });
-  $('hClock').checked = !!v.clock; $('hRoster').checked = !!v.roster; syncRoster();
+  $('hClock').checked = !!v.clock; $('hRoster').checked = !!v.roster; $('hOffsite').checked = !!v.offsite; syncRoster();
   $('staffDel').style.display = e ? '' : 'none';
   $('staffPhone').style.display = e?.phone ? '' : 'none';
   $('staffDlg').showModal();
 }
 // 不打卡的人也不能排班
 function syncRoster() {
-  $('hRoster').disabled = !$('hClock').checked;
-  if (!$('hClock').checked) $('hRoster').checked = false;
+  ['hRoster', 'hOffsite'].forEach(id => {
+    $(id).disabled = !$('hClock').checked;
+    if (!$('hClock').checked) $(id).checked = false;
+  });
 }
 // 送出後重新載入；失敗時視窗留著，填好的資料不會不見
 async function hrDo(action, data, msg) {
@@ -839,7 +842,7 @@ let staffBusy = false;
 async function saveStaff(ev) {
   ev.preventDefault();
   if (staffBusy) return;
-  const p = { hrId: hrCurrent?.hrId || '', clockId: hrCurrent?.clockId || '', clock: $('hClock').checked, roster: $('hRoster').checked };
+  const p = { hrId: hrCurrent?.hrId || '', clockId: hrCurrent?.clockId || '', clock: $('hClock').checked, roster: $('hRoster').checked, offsite: $('hOffsite').checked };
   Object.entries(STAFF_FIELDS).forEach(([k, id]) => { p[k] = $(id).value.trim(); });
   staffBusy = true;
   const done = await hrDo('saveStaff', { staff: p }, '已儲存');
