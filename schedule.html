@@ -97,7 +97,7 @@
 <div class="wrap">
     <div class="toolbar">
       <button class="btn btn-outline" onclick="moveMonth(-1)">← 上個月</button>
-      <input type="month" id="month" aria-label="選擇月份" onchange="loadMonth()">
+      <input type="month" max="9999-12" id="month" aria-label="選擇月份" onchange="loadMonth()">
       <button class="btn btn-outline" onclick="moveMonth(1)">下個月 →</button>
     </div>
     <div class="people" id="people"></div>

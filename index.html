@@ -260,9 +260,9 @@
         <div class="card-title">查詢區間</div>
         <div class="toolbar">
           <label>從</label>
-          <input type="date" id="attStart">
+          <input type="date" max="9999-12-31" id="attStart">
           <label>到</label>
-          <input type="date" id="attEnd">
+          <input type="date" max="9999-12-31" id="attEnd">
           <label>員工</label>
           <select id="attEmpFilter"><option value="">全部員工</option></select>
           <button class="btn" onclick="loadAttendance()">查詢</button>
@@ -285,7 +285,7 @@
         <form class="toolbar" onsubmit="addDayOff(event)">
           <label>員工 <select id="doEmp" required></select></label>
           <label>假別 <select id="doType"><option>特休</option><option>補休</option><option>事假</option><option>病假</option><option>生理假</option><option>家庭照顧假</option><option>婚假</option><option>喪假</option><option>公假</option><option>其他（不給薪）</option></select></label>
-          <label>日期 <input type="date" id="doDate" required></label>
+          <label>日期 <input type="date" max="9999-12-31" id="doDate" required></label>
           <label>時數 <input type="number" id="doHours" min="0.5" max="8" step="0.5" value="8" required></label>
           <label>備註 <input type="text" id="doNote"></label>
           <button class="btn" type="submit">登記</button>
@@ -293,7 +293,7 @@
         <div class="hr-note">請整天填 8 小時，連續幾天要一天一天登記。特休、補休會自動扣掉剩餘天數。薪資計算：特休、補休、婚假、喪假、公假照給；病假、生理假給一半；事假、家庭照顧假不給。</div>
       </div>
       <div class="card">
-        <div class="toolbar"><label>月份 <input type="month" id="doMonth" onchange="loadDayOffs()"></label></div>
+        <div class="toolbar"><label>月份 <input type="month" max="9999-12" id="doMonth" onchange="loadDayOffs()"></label></div>
         <div class="hr-list" id="doList"></div>
       </div>
     </div>
@@ -303,7 +303,7 @@
       <div class="card">
         <div class="card-title">選擇月份</div>
         <div class="toolbar">
-          <input type="month" id="payrollMonth">
+          <input type="month" max="9999-12" id="payrollMonth">
           <button class="btn" onclick="loadPayroll()">試算</button>
           <button class="btn btn-outline" onclick="printPayroll()">列印總表</button>
           <button class="btn btn-outline" onclick="printSlips(payrollRows)">列印全部薪資單</button>
@@ -346,10 +346,10 @@
       <label class="check"><input type="checkbox" id="hOffsite"> 可以外勤打卡（不用掃 QR Code）</label>
       <label>所屬單位<select id="hUnit"><option value="">未填</option><option value="STUDIO">舞蹈教室</option><option value="CASE">CASE</option><option value="BENSE">本勢娛樂</option></select></label>
       <label>職稱<input type="text" id="hTitle"></label>
-      <label>到職日<input type="date" id="hStart"></label>
+      <label>到職日<input type="date" max="9999-12-31" id="hStart"></label>
       <label>特休制度<select id="hLeave"><option value="anniversary">週年制（預設）</option><option value="calendar">曆年制</option></select></label>
       <label>身分證字號<input type="text" id="hIdNo" autocomplete="off"></label>
-      <label>出生年月日<input type="date" id="hBirth"></label>
+      <label>出生年月日<input type="date" max="9999-12-31" id="hBirth"></label>
       <label>戶籍地址<input type="text" id="hAddress" autocomplete="off"></label>
       <label>備註<input type="text" id="hNote"></label>
     </div>
@@ -362,7 +362,7 @@
     <h2 id="pcTitle"></h2>
     <div class="hr-form">
       <label>員工<select id="pcEmp" required></select></label>
-      <label>日期<input type="date" id="pcDate" required></label>
+      <label>日期<input type="date" max="9999-12-31" id="pcDate" required></label>
       <label>類型<select id="pcType"><option value="in">上班</option><option value="out">下班</option><option value="break">休息開始</option><option value="break_end">休息結束</option></select></label>
       <label>時間<input type="time" id="pcTime" required></label>
       <label>原因（會留下紀錄）<input type="text" id="pcReason" required placeholder="例：忘記打卡"></label>
@@ -374,7 +374,7 @@
 <dialog id="hrLeaveDlg">
   <h2>特休紀錄・<span id="lvName"></span></h2>
   <form class="toolbar" onsubmit="addLeave(event)">
-    <label>日期 <input type="date" id="lvDate" required></label>
+    <label>日期 <input type="date" max="9999-12-31" id="lvDate" required></label>
     <label>天數 <input type="number" id="lvDays" min="0.5" step="0.5" required></label>
     <label>備註 <input type="text" id="lvNote" placeholder="例：年假"></label>
     <button class="btn" type="submit">新增</button>
@@ -388,7 +388,7 @@
   <h2>國定假日補休・<span id="cpName"></span></h2>
   <form class="toolbar" onsubmit="addComp(event)">
     <label>類型 <select id="cpType"><option value="Earned">國定假日上班（取得）</option><option value="Used">休補休（使用）</option></select></label>
-    <label>日期 <input type="date" id="cpDate" required></label>
+    <label>日期 <input type="date" max="9999-12-31" id="cpDate" required></label>
     <label>時數 <input type="number" id="cpHours" min="0.5" max="24" step="0.5" value="8" required></label>
     <label>說明 <input type="text" id="cpNote" placeholder="例：勞動節"></label>
     <button class="btn" type="submit">登記</button>
