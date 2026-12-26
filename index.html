@@ -312,16 +312,16 @@
         <div class="stat-row" id="payrollStats" style="display:none">
           <div class="stat-card"><div class="stat-label">總工時</div><div class="stat-val" id="statHours">—</div></div>
           <div class="stat-card"><div class="stat-label">應付薪資</div><div class="stat-val" id="statGross">—</div></div>
-          <div class="stat-card"><div class="stat-label">遲到、請假扣款</div><div class="stat-val" id="statDeduction">—</div></div>
+          <div class="stat-card"><div class="stat-label">扣款合計</div><div class="stat-val" id="statDeduction">—</div></div>
         </div>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>員工</th><th>類型</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>請假扣款</th><th>實付薪資</th><th></th></tr></thead>
-            <tbody id="payrollTableBody"><tr><td colspan="9" class="empty-hint">請選擇月份後試算</td></tr></tbody>
+            <thead><tr><th>員工</th><th>類型</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>請假扣款</th><th>勞保</th><th>健保</th><th>實付薪資</th><th></th></tr></thead>
+            <tbody id="payrollTableBody"><tr><td colspan="11" class="empty-hint">請選擇月份後試算</td></tr></tbody>
           </table>
         </div>
         <div style="font-size:12px;color:var(--text-muted);margin-top:14px">
-          PT 每日超過 8 小時：前 2 小時加班費 × 1.34，超過 2 小時部分 × 1.67。國定假日（班表標「國定」）PT 當天固定 × 2，基準用當時的法定最低時薪（2026 年 196 元，2027 年起 205 元）；正職加一天工資，已經登記補休的那天不加。遲到扣款：正職＝遲到分鐘 × 月薪 ÷ 30 ÷ 8 ÷ 60；PT 從實際打卡時間起算薪水，不另外扣。以上都沒有扣勞健保和所得稅。
+          PT 每日超過 8 小時：前 2 小時加班費 × 1.34，超過 2 小時部分 × 1.67。國定假日（班表標「國定」）PT 當天固定 × 2，基準用當時的法定最低時薪（2026 年 196 元，2027 年起 205 元）；正職加一天工資，已經登記補休的那天不加。遲到扣款：正職＝遲到分鐘 × 月薪 ÷ 30 ÷ 8 ÷ 60；PT 從實際打卡時間起算薪水，不另外扣。勞健保自付額依員工資料的投保級距計算，一律算整個月；沒填級距就不扣。所得稅、勞退自提都沒有扣。
         </div>
       </div>
     </div>
@@ -338,6 +338,8 @@
       <label>類型<select id="hType" required><option value="">請選擇</option><option value="正職">正職（月薪）</option><option value="PT">PT（時薪）</option><option value="專案">專案</option></select></label>
       <label>薪資（月薪或時薪）<input type="number" id="hWage" min="0" placeholder="PT 沒填就是最低時薪"></label>
       <label>固定月薪外，另加時薪<input type="number" id="hExtra" min="0" placeholder="沒有就空白，只有正職可用"></label>
+      <label>投保級距（空白＝不扣勞健保）<input type="number" id="hGrade" min="0" placeholder="例：34800，填月薪會自動對級距"></label>
+      <label>健保<select id="hHealth"><option value="">請選擇</option><option value="0">在公司保，只有本人</option><option value="1">在公司保，加 1 位眷屬</option><option value="2">在公司保，加 2 位眷屬</option><option value="3">在公司保，加 3 位以上眷屬</option><option value="不保">不在公司保</option></select></label>
       <label>狀態<select id="hStatus"><option>在職</option><option>離職</option></select></label>
       <label class="check"><input type="checkbox" id="hClock" onchange="syncRoster()"> 需要打卡</label>
       <label class="check"><input type="checkbox" id="hRoster"> 需要排班</label>
@@ -672,14 +674,15 @@ async function loadPayroll() {
     payrollMonth = month;
     renderPayrollTable();
     const n = iss.list.length, blank = payrollRows.filter(r => r.wageType === '薪資未填').map(r => r.name).join('、');
-    $('payWarn').textContent = [n && `這個月還有 ${n} 筆漏打卡或缺勤沒處理，薪資可能不準，請先到「員工管理」最上面處理。`, blank && `${blank} 還沒填薪資類型，沒有計算。`].filter(Boolean).join(' ');
+    const noIns = payrollRows.filter(r => !r.grade).map(r => r.name).join('、');
+    $('payWarn').textContent = [noIns && `${noIns} 還沒填投保級距，沒有扣勞健保。`, n && `這個月還有 ${n} 筆漏打卡或缺勤沒處理，薪資可能不準，請先到「員工管理」最上面處理。`, blank && `${blank} 還沒填薪資類型，沒有計算。`].filter(Boolean).join(' ');
   } catch(e) { toast('試算失敗'); }
 }
 function renderPayrollTable() {
   const body = document.getElementById('payrollTableBody');
   const statsEl = document.getElementById('payrollStats');
   if (!payrollRows.length) {
-    body.innerHTML = '<tr><td colspan="9" class="empty-hint">此月份查無工時紀錄</td></tr>';
+    body.innerHTML = '<tr><td colspan="11" class="empty-hint">此月份查無工時紀錄</td></tr>';
     statsEl.style.display = 'none';
     return;
   }
@@ -688,13 +691,13 @@ function renderPayrollTable() {
       <td>${esc(r.name)}</td><td>${esc(r.wageType)}</td>
       <td>${r.hours}${r.wageType === '正職' && !r.extraRate ? '（僅供參考）' : ''}</td>
       <td>$${r.grossWage}</td>
-      <td>${r.lateMinutes}</td><td>$${r.deduction}</td><td>$${r.leaveDeduct}</td><td><b>$${r.netWage}</b></td>
+      <td>${r.lateMinutes}</td><td>$${r.deduction}</td><td>$${r.leaveDeduct}</td><td>$${r.laborIns}</td><td>$${r.healthIns}</td><td><b>$${r.netWage}</b></td>
       <td><button class="btn btn-outline btn-sm" onclick="printSlips([payrollRows[${i}]])">薪資單</button></td>
     </tr>`).join('');
 
   const totalHours = payrollRows.reduce((s,r)=>s+r.hours,0);
   const totalGross = payrollRows.reduce((s,r)=>s+r.grossWage,0);
-  const totalDed = payrollRows.reduce((s,r)=>s+r.deduction+r.leaveDeduct,0);
+  const totalDed = payrollRows.reduce((s,r)=>s+r.deduction+r.leaveDeduct+r.laborIns+r.healthIns,0);
   document.getElementById('statHours').textContent = totalHours.toFixed(1);
   document.getElementById('statGross').textContent = `$${totalGross.toFixed(0)}`;
   document.getElementById('statDeduction').textContent = `$${totalDed.toFixed(0)}`;
@@ -704,9 +707,9 @@ function printPayroll() {
   if (!payrollRows.length) { toast('沒有可列印的資料'); return; }
   const month = payrollMonth;
   let html = `<h2>DANCESOUL 月薪資試算</h2><div style="font-size:12px;color:#555;margin-bottom:14px">${month}</div>`;
-  html += '<table><thead><tr><th>員工</th><th>類型</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>請假扣款</th><th>實付薪資</th></tr></thead><tbody>';
+  html += '<table><thead><tr><th>員工</th><th>類型</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>請假扣款</th><th>勞保</th><th>健保</th><th>實付薪資</th></tr></thead><tbody>';
   payrollRows.forEach(r => {
-    html += `<tr><td>${esc(r.name)}</td><td>${esc(r.wageType)}</td><td>${r.hours}</td><td>$${r.grossWage}</td><td>${r.lateMinutes}</td><td>$${r.deduction}</td><td>$${r.leaveDeduct}</td><td>$${r.netWage}</td></tr>`;
+    html += `<tr><td>${esc(r.name)}</td><td>${esc(r.wageType)}</td><td>${r.hours}</td><td>$${r.grossWage}</td><td>${r.lateMinutes}</td><td>$${r.deduction}</td><td>$${r.leaveDeduct}</td><td>$${r.laborIns}</td><td>$${r.healthIns}</td><td>$${r.netWage}</td></tr>`;
   });
   html += '</tbody></table>';
   document.getElementById('printArea').innerHTML = html;
@@ -719,11 +722,11 @@ function printSlips(rows) {
   const money = n => '$' + n.toLocaleString();
   $('printArea').innerHTML = rows.map(r => {
     const full = r.wageType === '正職', e = staff.find(x => x.clockId === r.empId) || {};
-    const items = [[full ? '月薪' : `正常工時薪資（時薪 ${money(r.wage)}）`, r.base], [`上班時數 ${r.hours} 小時 × 時薪 ${money(r.extraRate)}`, r.hourlyPay], ['加班費', r.overtimePay], [full ? '國定假日出勤加給' : '國定假日薪資', r.holidayPay], ['請假給薪', r.leavePay], [`遲到扣款（${r.lateMinutes} 分鐘）`, -r.deduction], ['請假扣款', -r.leaveDeduct]].filter((x, i) => !i || x[1]);
+    const items = [[full ? '月薪' : `正常工時薪資（時薪 ${money(r.wage)}）`, r.base], [`上班時數 ${r.hours} 小時 × 時薪 ${money(r.extraRate)}`, r.hourlyPay], ['加班費', r.overtimePay], [full ? '國定假日出勤加給' : '國定假日薪資', r.holidayPay], ['請假給薪', r.leavePay], [`遲到扣款（${r.lateMinutes} 分鐘）`, -r.deduction], ['請假扣款', -r.leaveDeduct], [`勞保自付額（投保級距 ${money(r.grade)}）`, -r.laborIns], [`健保自付額${r.health > 0 ? `（含眷屬 ${r.health} 人）` : ''}`, -r.healthIns]].filter((x, i) => !i || x[1]);
     return `<div class="slip"><h2>薪資單　${esc(payrollMonth.replace('-', ' 年 '))} 月</h2><p>靈動力肢體開發有限公司</p><p>姓名：${esc(e.name || r.name)}　　類型：${esc(r.wageType)}　　總工時：${r.hours} 小時</p>
       <table><tbody>${items.map(([k, v]) => `<tr><td>${k}</td><td class="r">${v < 0 ? '－' : ''}${money(Math.abs(v))}</td></tr>`).join('')}<tr class="total"><td>實付金額</td><td class="r">${money(Math.round(r.netWage))}</td></tr></tbody></table>
       <table><thead><tr><th>日期</th><th>班表</th><th>上班</th><th>下班</th><th>休息</th><th>工時</th><th>遲到(分)</th><th>請假</th></tr></thead><tbody>${r.days.map(d => `<tr><td>${d.date}</td><td>${esc(d.shift)}</td><td>${d.in}</td><td>${d.out}</td><td>${d.break}</td><td>${d.hours}</td><td>${d.late || ''}</td><td>${esc(d.leave)}</td></tr>`).join('')}</tbody></table>
-      <p>本單未扣除勞健保、勞退自提及所得稅。</p><p>員工簽名：＿＿＿＿＿＿＿＿　　日期：＿＿＿＿＿＿</p></div>`;
+      <p>${r.grade ? '本單未扣除勞退自提及所得稅。' : '本單未扣除勞健保、勞退自提及所得稅。'}</p><p>員工簽名：＿＿＿＿＿＿＿＿　　日期：＿＿＿＿＿＿</p></div>`;
   }).join('');
   window.print();
 }
@@ -792,7 +795,7 @@ function renderStaff() {
   $('hrContent').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>姓名</th><th>類型・薪資</th><th>單位・職稱</th><th>到職日</th><th>特休剩餘</th><th>補休剩餘</th><th>打卡・排班</th><th></th></tr></thead><tbody>` + list.map(e => {
     const l = e.startDate ? leaveOf({ ...e, id: e.hrId }) : null, c = compOf(e.hrId), m = l ? monthsWorked(e.startDate) : 0;
     const main = e.nick || e.name, sub = e.name && e.name !== main ? e.name : '';
-    const pay = e.type ? `${esc(e.type)}<small>${e.type === 'PT' ? `$${e.wage}/時` : e.wage ? `$${e.wage}${e.type === '正職' ? '/月' : ''}${e.extraRate ? ` ＋$${e.extraRate}/時` : ''}` : '薪資未填'}</small>` : none;
+    const pay = e.type ? `${esc(e.type)}<small>${e.type === 'PT' ? `$${e.wage}/時` : e.wage ? `$${e.wage}${e.type === '正職' ? '/月' : ''}${e.extraRate ? ` ＋$${e.extraRate}/時` : ''}` : '薪資未填'}</small>${e.grade ? `<small>投保 $${e.grade}，自付 $${e.laborIns + e.healthIns}</small>` : ''}` : none;
     const leave = !l ? none : l.end ? `<b class="hr-low">${l.left}</b> / ${l.total} 天<small class="${l.end <= soon && l.left > 0 ? 'hr-low' : ''}">${l.end} 到期</small>` : `0 天<small>${l.start} 起給假</small>`;
     return `<tr class="${e.status === '離職' ? 'left' : ''}"><td><b>${esc(main)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${e.status === '離職' ? '<small>離職</small>' : ''}</td><td>${pay}</td>
       <td>${esc(UNIT_NAMES[e.unit] || e.unit) || none}<small>${esc(e.title)}</small></td><td>${e.startDate ? `${esc(e.startDate)}<small>${Math.floor(m/12)}年${m%12}個月</small>` : none}</td>
@@ -809,7 +812,7 @@ $('hrContent').addEventListener('click', ev => {
   (b.dataset.do === 'leave' ? openLeave : openComp)({ ...e, id: e.hrId, name: e.name || e.nick });
 });
 
-const STAFF_FIELDS = { name:'hName', nick:'hNick', type:'hType', wage:'hWage', extraRate:'hExtra', status:'hStatus', unit:'hUnit', title:'hTitle', startDate:'hStart', leaveType:'hLeave', idNumber:'hIdNo', birthDate:'hBirth', address:'hAddress', note:'hNote' };
+const STAFF_FIELDS = { name:'hName', nick:'hNick', type:'hType', wage:'hWage', extraRate:'hExtra', grade:'hGrade', health:'hHealth', status:'hStatus', unit:'hUnit', title:'hTitle', startDate:'hStart', leaveType:'hLeave', idNumber:'hIdNo', birthDate:'hBirth', address:'hAddress', note:'hNote' };
 function openStaff(e) {
   hrCurrent = e || null;
   $('staffTitle').textContent = e ? `編輯員工・${e.nick || e.name}` : '新增員工';
