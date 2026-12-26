@@ -127,6 +127,9 @@
     #printArea table { width:100%; border-collapse:collapse; font-size:12px; }
     #printArea th, #printArea td { border:1px solid #999; padding:6px 8px; text-align:left; }
     #printArea th { background:#EEE; }
+    #printArea .slip { break-after:page; } #printArea .slip:last-child { break-after:auto; }
+    #printArea .slip table { margin:10px 0 16px; } #printArea .slip p { font-size:13px; margin:4px 0; }
+    #printArea .slip .r { text-align:right; } #printArea .slip .total { font-size:16px; font-weight:700; }
   }
 
   /* ── 登入 ── */
@@ -167,9 +170,18 @@
   .hr-actions { display:flex; gap:10px; margin-top:20px; }
   .hr-sum { font-size:17px; font-weight:700; margin-bottom:12px; }
   .hr-list { max-height:38vh; overflow:auto; }
+  #tab-leave .hr-list { max-height:none; }
+  #tab-leave .toolbar label { font-size:15px; display:grid; gap:4px; } #tab-leave .toolbar { align-items:flex-end; }
+  #tab-leave input, #tab-leave select, input[type=time] { font-size:16px; color-scheme:dark; }
+  input[type=time] { padding:9px 12px; font-family:inherit; color:var(--white); background:var(--black-softer); border:1.5px solid var(--border); border-radius:10px; }
+  .hr-item { flex-wrap:wrap; font-size:16px; } .hr-item .btn-sm { font-size:15px; }
+  .hr-item .gap { flex:1; }
+  .pay-warn { color:var(--orange-light); font-size:16px; } .pay-warn:not(:empty) { margin-bottom:14px; }
   .hr-item { display:flex; gap:14px; align-items:center; padding:9px 12px; border-bottom:1px solid var(--border); }
   .hr-item span:nth-last-child(2) { flex:1; }
   .hr-item.old { color:var(--text-muted); }
+
+  #schedFrame { display:block; width:100%; height:calc(100vh - 120px); min-height:520px; border:0; }
 
   /* ── 手機、平板：選單移到上方，員工改成一人一張卡片，編輯按鈕才不會被擠出畫面 ── */
   @media screen and (max-width:1000px) {
@@ -178,7 +190,7 @@
     .sidebar-brand { padding:14px 16px; }
     .sidebar .brand-logo { width:150px; }
     .sidebar-nav { display:flex; padding:0; }
-    .nav-item { flex:1; justify-content:center; text-align:center; padding:14px 6px; font-size:16px; border-left:none; border-bottom:3px solid transparent; }
+    .nav-item { flex:1; justify-content:center; text-align:center; padding:14px 4px; font-size:15px; border-left:none; border-bottom:3px solid transparent; }
     .nav-item.active { border-bottom-color:var(--orange); }
     .main { margin-left:0; width:100%; }
     .topbar { padding:12px 16px; } .content { padding:16px 12px; } .card { padding:16px; }
@@ -209,8 +221,10 @@
   </div>
   <div class="sidebar-nav">
     <div class="nav-item active" data-tab="employees" onclick="switchTab('employees')">員工管理</div>
+    <div class="nav-item" data-tab="schedule" onclick="switchTab('schedule')">班表</div>
     <div class="nav-item" data-tab="attendance" onclick="switchTab('attendance')">打卡紀錄</div>
-    <div class="nav-item" data-tab="payroll" onclick="switchTab('payroll')">月薪資試算</div>
+    <div class="nav-item" data-tab="leave" onclick="switchTab('leave')">請假</div>
+    <div class="nav-item" data-tab="payroll" onclick="switchTab('payroll')">月薪資</div>
   </div>
 </div>
 
@@ -224,6 +238,10 @@
     <!-- ① 員工管理 -->
     <div class="tab-page active" id="tab-employees">
       <div class="card">
+        <div class="card-title">需要處理的打卡</div>
+        <div id="issueList"><div class="empty-hint">載入中…</div></div>
+      </div>
+      <div class="card">
         <div class="toolbar">
           <button class="btn" onclick="openStaff()">新增員工</button>
           <label class="check"><input type="checkbox" id="showLeft" onchange="renderStaff()"> 顯示離職</label>
@@ -232,6 +250,9 @@
         <div class="hr-note">特休依勞基法第 38 條計算，以今天為準，只算目前這一期。PT 的特休要再依工時比例換算。補休依國定假日上班登記累積。</div>
       </div>
     </div>
+
+    <!-- 班表（schedule.html）：第一次點才載入 -->
+    <div class="tab-page" id="tab-schedule"><iframe id="schedFrame" title="班表"></iframe></div>
 
     <!-- ② 打卡紀錄 -->
     <div class="tab-page" id="tab-attendance">
@@ -245,39 +266,62 @@
           <label>員工</label>
           <select id="attEmpFilter"><option value="">全部員工</option></select>
           <button class="btn" onclick="loadAttendance()">查詢</button>
+          <button class="btn btn-outline" onclick="openPunch()">補打卡</button>
           <button class="btn btn-outline" onclick="printAttendance()">列印 / 匯出</button>
         </div>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>日期</th><th>員工</th><th>類型</th><th>時間</th><th>狀態</th><th>遲到(分)</th><th>早退(分)</th></tr></thead>
-            <tbody id="attTableBody"><tr><td colspan="7" class="empty-hint">請選擇區間後查詢</td></tr></tbody>
+            <thead><tr><th>日期</th><th>員工</th><th>類型</th><th>時間</th><th>狀態</th><th>遲到(分)</th><th>早退(分)</th><th></th></tr></thead>
+            <tbody id="attTableBody"><tr><td colspan="8" class="empty-hint">請選擇區間後查詢</td></tr></tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <!-- ③ 月薪資試算 -->
+    <!-- ③ 請假 -->
+    <div class="tab-page" id="tab-leave">
+      <div class="card">
+        <div class="card-title">登記請假</div>
+        <form class="toolbar" onsubmit="addDayOff(event)">
+          <label>員工 <select id="doEmp" required></select></label>
+          <label>假別 <select id="doType"><option>特休</option><option>補休</option><option>事假</option><option>病假</option><option>生理假</option><option>家庭照顧假</option><option>婚假</option><option>喪假</option><option>公假</option><option>其他（不給薪）</option></select></label>
+          <label>日期 <input type="date" id="doDate" required></label>
+          <label>時數 <input type="number" id="doHours" min="0.5" max="8" step="0.5" value="8" required></label>
+          <label>備註 <input type="text" id="doNote"></label>
+          <button class="btn" type="submit">登記</button>
+        </form>
+        <div class="hr-note">請整天填 8 小時，連續幾天要一天一天登記。特休、補休會自動扣掉剩餘天數。薪資計算：特休、補休、婚假、喪假、公假照給；病假、生理假給一半；事假、家庭照顧假不給。</div>
+      </div>
+      <div class="card">
+        <div class="toolbar"><label>月份 <input type="month" id="doMonth" onchange="loadDayOffs()"></label></div>
+        <div class="hr-list" id="doList"></div>
+      </div>
+    </div>
+
+    <!-- ④ 月薪資試算 -->
     <div class="tab-page" id="tab-payroll">
       <div class="card">
         <div class="card-title">選擇月份</div>
         <div class="toolbar">
           <input type="month" id="payrollMonth">
           <button class="btn" onclick="loadPayroll()">試算</button>
-          <button class="btn btn-outline" onclick="printPayroll()">列印 / 匯出</button>
+          <button class="btn btn-outline" onclick="printPayroll()">列印總表</button>
+          <button class="btn btn-outline" onclick="printSlips(payrollRows)">列印全部薪資單</button>
         </div>
+        <div class="pay-warn" id="payWarn" role="status"></div>
         <div class="stat-row" id="payrollStats" style="display:none">
           <div class="stat-card"><div class="stat-label">總工時</div><div class="stat-val" id="statHours">—</div></div>
           <div class="stat-card"><div class="stat-label">應付薪資</div><div class="stat-val" id="statGross">—</div></div>
-          <div class="stat-card"><div class="stat-label">遲到扣款</div><div class="stat-val" id="statDeduction">—</div></div>
+          <div class="stat-card"><div class="stat-label">遲到、請假扣款</div><div class="stat-val" id="statDeduction">—</div></div>
         </div>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>員工</th><th>類型</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>實付薪資</th></tr></thead>
-            <tbody id="payrollTableBody"><tr><td colspan="6" class="empty-hint">請選擇月份後試算</td></tr></tbody>
+            <thead><tr><th>員工</th><th>類型</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>請假扣款</th><th>實付薪資</th><th></th></tr></thead>
+            <tbody id="payrollTableBody"><tr><td colspan="9" class="empty-hint">請選擇月份後試算</td></tr></tbody>
           </table>
         </div>
         <div style="font-size:12px;color:var(--text-muted);margin-top:14px">
-          PT 每日超過 8 小時：前 2 小時加班費 × 1.34，超過 2 小時部分 × 1.67。國定假日（班表標「國定」）當天固定 × 2，基準用法定最低工資 196 元。遲到扣款：PT＝遲到分鐘 × 個人時薪 ÷ 60，正職＝遲到分鐘 × 月薪 ÷ 30 ÷ 8 ÷ 60。
+          PT 每日超過 8 小時：前 2 小時加班費 × 1.34，超過 2 小時部分 × 1.67。國定假日（班表標「國定」）PT 當天固定 × 2，基準用當時的法定最低時薪（2026 年 196 元，2027 年起 205 元）；正職加一天工資，已經登記補休的那天不加。遲到扣款：正職＝遲到分鐘 × 月薪 ÷ 30 ÷ 8 ÷ 60；PT 從實際打卡時間起算薪水，不另外扣。以上都沒有扣勞健保和所得稅。
         </div>
       </div>
     </div>
@@ -292,7 +336,8 @@
       <label>本名<input type="text" id="hName"></label>
       <label>班表顯示名稱（綽號）<input type="text" id="hNick" placeholder="沒填就用本名"></label>
       <label>類型<select id="hType" required><option value="">請選擇</option><option value="正職">正職（月薪）</option><option value="PT">PT（時薪）</option><option value="專案">專案</option></select></label>
-      <label>薪資（月薪或時薪）<input type="number" id="hWage" min="0" placeholder="PT 沒填就是 196"></label>
+      <label>薪資（月薪或時薪）<input type="number" id="hWage" min="0" placeholder="PT 沒填就是最低時薪"></label>
+      <label>固定月薪外，另加時薪<input type="number" id="hExtra" min="0" placeholder="沒有就空白，只有正職可用"></label>
       <label>狀態<select id="hStatus"><option>在職</option><option>離職</option></select></label>
       <label class="check"><input type="checkbox" id="hClock" onchange="syncRoster()"> 需要打卡</label>
       <label class="check"><input type="checkbox" id="hRoster"> 需要排班</label>
@@ -305,7 +350,21 @@
       <label>戶籍地址<input type="text" id="hAddress" autocomplete="off"></label>
       <label>備註<input type="text" id="hNote"></label>
     </div>
-    <div class="hr-actions"><button class="btn" type="submit">儲存</button><button class="btn btn-outline" type="button" onclick="staffDlg.close()">取消</button><span style="flex:1"></span><button class="btn-danger" type="button" id="staffDel" onclick="delStaff()">刪除（建錯才用）</button></div>
+    <div class="hr-actions"><button class="btn" type="submit">儲存</button><button class="btn btn-outline" type="button" onclick="staffDlg.close()">取消</button><span style="flex:1"></span><button class="btn btn-outline" type="button" id="staffPhone" onclick="unbindPhone()">解除手機綁定</button><button class="btn-danger" type="button" id="staffDel" onclick="delStaff()">刪除（建錯才用）</button></div>
+  </form>
+</dialog>
+
+<dialog id="punchDlg">
+  <form onsubmit="savePunch(event)">
+    <h2 id="pcTitle"></h2>
+    <div class="hr-form">
+      <label>員工<select id="pcEmp" required></select></label>
+      <label>日期<input type="date" id="pcDate" required></label>
+      <label>類型<select id="pcType"><option value="in">上班</option><option value="out">下班</option><option value="break">休息開始</option><option value="break_end">休息結束</option></select></label>
+      <label>時間<input type="time" id="pcTime" required></label>
+      <label>原因（會留下紀錄）<input type="text" id="pcReason" required placeholder="例：忘記打卡"></label>
+    </div>
+    <div class="hr-actions"><button class="btn" type="submit">儲存</button><button class="btn btn-outline" type="button" onclick="punchDlg.close()">取消</button><span style="flex:1"></span><button class="btn-danger" type="button" id="pcDel" onclick="delPunch()">刪除這筆</button></div>
   </form>
 </dialog>
 
@@ -356,6 +415,7 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyrATGwvPm9jgEOefX82PsBwjlXa6gDLJdiHIpDXIu5trXU8_PxxvZV3zEQt67ByrApGw/exec';
 
 let employees = [];
+const $ = id => document.getElementById(id);
 
 function toast(msg) {
   const el = document.getElementById('toast');
@@ -397,6 +457,7 @@ async function startApp() {
   document.getElementById('loginBg').classList.remove('show');
   document.getElementById('logoutBtn').style.display = '';
   loadEmployees();
+  if (document.querySelector('#tab-schedule.active')) loadSched();
   if (reopenDlg) { reopenDlg.showModal(); reopenDlg = null; }
 }
 async function submitLogin(e) {
@@ -423,12 +484,20 @@ async function logout() {
   location.reload();
 }
 
-const TAB_TITLES = { employees:'員工管理', attendance:'打卡紀錄', payroll:'月薪資試算' };
+// 班表留著不重開，還沒儲存的修改不會消失；每次切過來重讀員工和請假
+function loadSched() {
+  const f = $('schedFrame');
+  if (f.contentWindow.init) f.contentWindow.init(); else f.src = 'schedule.html?t=' + Date.now();
+}
+function sessionExpired() { setSession(''); showLogin(); } // 給班表用
+
+const TAB_TITLES = { employees:'員工管理', schedule:'班表', attendance:'打卡紀錄', leave:'請假', payroll:'月薪資試算' };
 function switchTab(name) {
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.tab === name));
   document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
   document.getElementById(`tab-${name}`).classList.add('active');
   document.getElementById('pageTitle').textContent = TAB_TITLES[name];
+  if (name === 'schedule' && session) loadSched();
 }
 
 // ══════════════════════════════════════════
@@ -441,10 +510,15 @@ async function loadEmployees() {
   employees = staff.filter(e => e.clockId).map(e => ({ id: e.clockId, name: e.nick }));
   renderStaff();
   renderEmpFilterOptions();
+  loadIssues();
+  loadDayOffs();
 }
 function renderEmpFilterOptions() {
   const sel = document.getElementById('attEmpFilter');
-  sel.innerHTML = '<option value="">全部員工</option>' + employees.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
+  const keep = sel.value, opts = employees.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
+  sel.innerHTML = '<option value="">全部員工</option>' + opts;
+  sel.value = keep;
+  ['pcEmp', 'doEmp'].forEach(id => { const v = $(id).value; $(id).innerHTML = '<option value="">請選擇</option>' + opts; $(id).value = v; });
 }
 // ══════════════════════════════════════════
 //  ② 打卡紀錄
@@ -474,16 +548,17 @@ async function loadAttendance() {
 }
 function renderAttTable() {
   const body = document.getElementById('attTableBody');
-  if (!attRecords.length) { body.innerHTML = '<tr><td colspan="7" class="empty-hint">此區間查無打卡紀錄</td></tr>'; return; }
-  body.innerHTML = attRecords.map(r => {
+  if (!attRecords.length) { body.innerHTML = '<tr><td colspan="8" class="empty-hint">此區間查無打卡紀錄</td></tr>'; return; }
+  body.innerHTML = attRecords.map((r, i) => {
     let badge = '';
     if (r.status === 'late') badge = '<span class="badge badge-late">遲到</span>';
     else if (r.status === 'early') badge = '<span class="badge badge-late">早退</span>';
     else if (r.type === 'in') badge = '<span class="badge badge-ok">準時</span>';
     return `<tr>
-      <td>${r.date}</td><td>${r.name}</td><td>${TYPE_LABEL[r.type]||r.type}</td>
-      <td>${r.time}</td><td>${badge}</td>
+      <td>${r.date}</td><td>${esc(r.name)}</td><td>${TYPE_LABEL[r.type]||r.type}</td>
+      <td>${r.time}</td><td>${badge}${r.edited ? ` <span class="badge badge-off">${esc(r.edited)}</span>` : ''}</td>
       <td>${r.lateMinutes||0}</td><td>${r.earlyMinutes||0}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="openPunch(attRecords[${i}], true)">修改</button></td>
     </tr>`;
   }).join('');
 }
@@ -495,17 +570,93 @@ function printAttendance() {
   html += '<table><thead><tr><th>日期</th><th>員工</th><th>類型</th><th>時間</th><th>狀態</th><th>遲到(分)</th><th>早退(分)</th></tr></thead><tbody>';
   attRecords.forEach(r => {
     const statusLabel = r.status === 'late' ? '遲到' : r.status === 'early' ? '早退' : (r.type==='in' ? '準時' : '—');
-    html += `<tr><td>${r.date}</td><td>${r.name}</td><td>${TYPE_LABEL[r.type]||r.type}</td><td>${r.time}</td><td>${statusLabel}</td><td>${r.lateMinutes||0}</td><td>${r.earlyMinutes||0}</td></tr>`;
+    html += `<tr><td>${r.date}</td><td>${esc(r.name)}</td><td>${TYPE_LABEL[r.type]||r.type}</td><td>${r.time}</td><td>${statusLabel}${r.edited ? `（${esc(r.edited)}）` : ''}</td><td>${r.lateMinutes||0}</td><td>${r.earlyMinutes||0}</td></tr>`;
   });
   html += '</tbody></table>';
   document.getElementById('printArea').innerHTML = html;
   window.print();
 }
 
+
+// ── 補打卡、修改 ──
+let punchOld = null;
+function openPunch(r, editing) {
+  punchOld = editing ? r : null;
+  $('pcTitle').textContent = editing ? '修改打卡紀錄' : '補打卡';
+  $('pcEmp').value = r?.empId || ''; $('pcEmp').disabled = !!editing;
+  $('pcDate').value = r?.date || ymd(new Date()); $('pcDate').max = ymd(new Date());
+  $('pcType').value = r?.type || 'in'; $('pcTime').value = r?.time || ''; $('pcReason').value = '';
+  $('pcDel').style.display = editing ? '' : 'none';
+  $('punchDlg').showModal();
+}
+async function sendPunch(action, data, msg) {
+  const old = punchOld && { empId: punchOld.empId, date: punchOld.date, type: punchOld.type, time: punchOld.time };
+  if (!await hrDo(action, { ...data, row: punchOld?.row, old, reason: $('pcReason').value.trim() }, msg)) return;
+  $('punchDlg').close();
+  loadAttendance();
+}
+let punchBusy = false;
+async function savePunch(ev) {
+  ev.preventDefault();
+  if (punchBusy) return;
+  punchBusy = true;
+  await sendPunch('savePunch', { empId: $('pcEmp').value, date: $('pcDate').value, type: $('pcType').value, time: $('pcTime').value }, '已儲存');
+  punchBusy = false;
+}
+function delPunch() {
+  if ($('pcReason').reportValidity() && confirm('確定刪除這筆打卡紀錄？')) sendPunch('deletePunch', {}, '已刪除');
+}
+
+// ── 需要處理的打卡 ──
+let issues = [];
+async function loadIssues() {
+  const now = new Date();
+  let res;
+  try { res = await hrApi('getIssues', { startDate: ymd(new Date(now.getFullYear(), now.getMonth() - 1, 1)), endDate: ymd(now) }); }
+  catch(e) { $('issueList').innerHTML = `<div class="empty-hint">載入失敗：${esc(e.message)}</div>`; return; }
+  issues = res.list;
+  $('issueList').innerHTML = issues.map((r, i) => `<div class="hr-item"><span>${esc(r.date)}</span><b>${esc(r.name)}</b><span>${esc(r.text)}</span><span class="gap"></span><button class="btn btn-outline btn-sm" data-i="${i}" data-act="punch">補打卡</button>${r.type === 'absent' ? `<button class="btn btn-outline btn-sm" data-i="${i}" data-act="leave">登記請假</button>` : ''}</div>`).join('')
+    || `<div class="empty-hint">${res.started ? '上個月到今天都沒有漏打卡或缺勤' : '開始有人打卡後，漏打卡和排班沒來的人會列在這裡'}</div>`;
+}
+$('issueList').addEventListener('click', ev => {
+  const r = issues[ev.target.dataset.i];
+  if (!r) return;
+  if (ev.target.dataset.act === 'punch') return openPunch({ ...r, type: r.type === 'absent' ? 'in' : r.type });
+  $('doEmp').value = r.empId; $('doDate').value = r.date;
+  switchTab('leave');
+});
+
 // ══════════════════════════════════════════
-//  ③ 月薪資試算
+//  ③ 請假
 // ══════════════════════════════════════════
-let payrollRows = [];
+async function loadDayOffs() {
+  const month = $('doMonth').value;
+  if (!month) return;
+  let list;
+  try { list = await hrApi('getLeaves', { startDate: month + '-01', endDate: month + '-31' }); }
+  catch(e) { $('doList').innerHTML = `<div class="empty-hint">載入失敗：${esc(e.message)}</div>`; return; }
+  const nameOf = id => employees.find(e => e.id === id)?.name || '';
+  $('doList').innerHTML = list.map(r => `<div class="hr-item"><span>${esc(r.date)}</span><b>${esc(nameOf(r.empId))}</b><span>${esc(r.type)} ${r.hours} 小時</span><span>${esc(r.note)}</span><span class="gap"></span><button class="btn-danger btn-sm" data-src="${esc(r.src)}" data-id="${esc(r.id)}">刪除</button></div>`).join('') || '<div class="empty-hint">這個月沒有人請假</div>';
+}
+let dayOffBusy = false;
+async function addDayOff(ev) {
+  ev.preventDefault();
+  if (dayOffBusy) return;
+  dayOffBusy = true;
+  const leave = { empId: $('doEmp').value, type: $('doType').value, date: $('doDate').value, hours: parseFloat($('doHours').value), note: $('doNote').value.trim() };
+  $('doMonth').value = leave.date.slice(0, 7);
+  if (await hrDo('addLeave', { leave }, '已登記')) $('doNote').value = '';
+  dayOffBusy = false;
+}
+$('doList').addEventListener('click', ev => {
+  const { src, id } = ev.target.dataset;
+  if (id && confirm('確定刪除這筆請假？')) hrDo('deleteLeave', { src, id }, '已刪除');
+});
+
+// ══════════════════════════════════════════
+//  ④ 月薪資試算
+// ══════════════════════════════════════════
+let payrollRows = [], payrollMonth = '';
 function initPayrollDefault() {
   const now = new Date();
   document.getElementById('payrollMonth').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
@@ -515,30 +666,35 @@ async function loadPayroll() {
   if (!month) { toast('請選擇月份'); return; }
   if (!APPS_SCRIPT_URL) { toast('尚未連接後端'); return; }
   try {
-    const res = await apiFetch('getPayroll', { month });
-    payrollRows = res.payroll || [];
+    const [res, iss] = await Promise.all([apiFetch('getPayroll', { month }), hrApi('getIssues', { startDate: month + '-01', endDate: month + '-31' })]);
+    if (!res.payroll) throw new Error(res.message);
+    payrollRows = res.payroll;
+    payrollMonth = month;
     renderPayrollTable();
+    const n = iss.list.length, blank = payrollRows.filter(r => r.wageType === '薪資未填').map(r => r.name).join('、');
+    $('payWarn').textContent = [n && `這個月還有 ${n} 筆漏打卡或缺勤沒處理，薪資可能不準，請先到「員工管理」最上面處理。`, blank && `${blank} 還沒填薪資類型，沒有計算。`].filter(Boolean).join(' ');
   } catch(e) { toast('試算失敗'); }
 }
 function renderPayrollTable() {
   const body = document.getElementById('payrollTableBody');
   const statsEl = document.getElementById('payrollStats');
   if (!payrollRows.length) {
-    body.innerHTML = '<tr><td colspan="7" class="empty-hint">此月份查無工時紀錄</td></tr>';
+    body.innerHTML = '<tr><td colspan="9" class="empty-hint">此月份查無工時紀錄</td></tr>';
     statsEl.style.display = 'none';
     return;
   }
-  body.innerHTML = payrollRows.map(r => `
+  body.innerHTML = payrollRows.map((r, i) => `
     <tr>
-      <td>${r.name}</td><td>${r.wageType === '正職' ? '正職' : 'PT'}</td>
-      <td>${r.hours}${r.wageType === '正職' ? '（僅供參考）' : ''}</td>
+      <td>${esc(r.name)}</td><td>${esc(r.wageType)}</td>
+      <td>${r.hours}${r.wageType === '正職' && !r.extraRate ? '（僅供參考）' : ''}</td>
       <td>$${r.grossWage}</td>
-      <td>${r.lateMinutes}</td><td>$${r.deduction}</td><td><b>$${r.netWage}</b></td>
+      <td>${r.lateMinutes}</td><td>$${r.deduction}</td><td>$${r.leaveDeduct}</td><td><b>$${r.netWage}</b></td>
+      <td><button class="btn btn-outline btn-sm" onclick="printSlips([payrollRows[${i}]])">薪資單</button></td>
     </tr>`).join('');
 
   const totalHours = payrollRows.reduce((s,r)=>s+r.hours,0);
   const totalGross = payrollRows.reduce((s,r)=>s+r.grossWage,0);
-  const totalDed = payrollRows.reduce((s,r)=>s+r.deduction,0);
+  const totalDed = payrollRows.reduce((s,r)=>s+r.deduction+r.leaveDeduct,0);
   document.getElementById('statHours').textContent = totalHours.toFixed(1);
   document.getElementById('statGross').textContent = `$${totalGross.toFixed(0)}`;
   document.getElementById('statDeduction').textContent = `$${totalDed.toFixed(0)}`;
@@ -546,26 +702,37 @@ function renderPayrollTable() {
 }
 function printPayroll() {
   if (!payrollRows.length) { toast('沒有可列印的資料'); return; }
-  const month = document.getElementById('payrollMonth').value;
+  const month = payrollMonth;
   let html = `<h2>DANCESOUL 月薪資試算</h2><div style="font-size:12px;color:#555;margin-bottom:14px">${month}</div>`;
-  html += '<table><thead><tr><th>員工</th><th>類型</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>實付薪資</th></tr></thead><tbody>';
+  html += '<table><thead><tr><th>員工</th><th>類型</th><th>工時</th><th>應付薪資</th><th>遲到(分)</th><th>遲到扣款</th><th>請假扣款</th><th>實付薪資</th></tr></thead><tbody>';
   payrollRows.forEach(r => {
-    html += `<tr><td>${r.name}</td><td>${r.wageType==='正職'?'正職':'PT'}</td><td>${r.hours}</td><td>$${r.grossWage}</td><td>${r.lateMinutes}</td><td>$${r.deduction}</td><td>$${r.netWage}</td></tr>`;
+    html += `<tr><td>${esc(r.name)}</td><td>${esc(r.wageType)}</td><td>${r.hours}</td><td>$${r.grossWage}</td><td>${r.lateMinutes}</td><td>$${r.deduction}</td><td>$${r.leaveDeduct}</td><td>$${r.netWage}</td></tr>`;
   });
   html += '</tbody></table>';
   document.getElementById('printArea').innerHTML = html;
   window.print();
 }
 
-// ── 初始化 ──
-initAttDefaults();
-initPayrollDefault();
+// 薪資單：一人一頁
+function printSlips(rows) {
+  if (!rows.length) { toast('請先按「試算」'); return; }
+  const money = n => '$' + n.toLocaleString();
+  $('printArea').innerHTML = rows.map(r => {
+    const full = r.wageType === '正職', e = staff.find(x => x.clockId === r.empId) || {};
+    const items = [[full ? '月薪' : `正常工時薪資（時薪 ${money(r.wage)}）`, r.base], [`上班時數 ${r.hours} 小時 × 時薪 ${money(r.extraRate)}`, r.hourlyPay], ['加班費', r.overtimePay], [full ? '國定假日出勤加給' : '國定假日薪資', r.holidayPay], ['請假給薪', r.leavePay], [`遲到扣款（${r.lateMinutes} 分鐘）`, -r.deduction], ['請假扣款', -r.leaveDeduct]].filter((x, i) => !i || x[1]);
+    return `<div class="slip"><h2>薪資單　${esc(payrollMonth.replace('-', ' 年 '))} 月</h2><p>靈動力肢體開發有限公司</p><p>姓名：${esc(e.name || r.name)}　　類型：${esc(r.wageType)}　　總工時：${r.hours} 小時</p>
+      <table><tbody>${items.map(([k, v]) => `<tr><td>${k}</td><td class="r">${v < 0 ? '－' : ''}${money(Math.abs(v))}</td></tr>`).join('')}<tr class="total"><td>實付金額</td><td class="r">${money(Math.round(r.netWage))}</td></tr></tbody></table>
+      <table><thead><tr><th>日期</th><th>班表</th><th>上班</th><th>下班</th><th>休息</th><th>工時</th><th>遲到(分)</th><th>請假</th></tr></thead><tbody>${r.days.map(d => `<tr><td>${d.date}</td><td>${esc(d.shift)}</td><td>${d.in}</td><td>${d.out}</td><td>${d.break}</td><td>${d.hours}</td><td>${d.late || ''}</td><td>${esc(d.leave)}</td></tr>`).join('')}</tbody></table>
+      <p>本單未扣除勞健保、勞退自提及所得稅。</p><p>員工簽名：＿＿＿＿＿＿＿＿　　日期：＿＿＿＿＿＿</p></div>`;
+  }).join('');
+  window.print();
+}
+
 // ══════════════════════════════════════════
 //  員工資料、特休、補休
 // ══════════════════════════════════════════
 const UNIT_NAMES = { STUDIO:'舞蹈教室', CASE:'CASE', BENSE:'本勢娛樂' };
 let staff = [], hrLeaves = [], hrComps = [], hrCurrent = null;
-const $ = id => document.getElementById(id);
 function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
@@ -625,11 +792,11 @@ function renderStaff() {
   $('hrContent').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>姓名</th><th>類型・薪資</th><th>單位・職稱</th><th>到職日</th><th>特休剩餘</th><th>補休剩餘</th><th>打卡・排班</th><th></th></tr></thead><tbody>` + list.map(e => {
     const l = e.startDate ? leaveOf({ ...e, id: e.hrId }) : null, c = compOf(e.hrId), m = l ? monthsWorked(e.startDate) : 0;
     const main = e.nick || e.name, sub = e.name && e.name !== main ? e.name : '';
-    const pay = e.type ? `${esc(e.type)}<small>${e.type === 'PT' ? `$${e.wage}/時` : e.wage ? `$${e.wage}${e.type === '正職' ? '/月' : ''}` : '薪資未填'}</small>` : none;
+    const pay = e.type ? `${esc(e.type)}<small>${e.type === 'PT' ? `$${e.wage}/時` : e.wage ? `$${e.wage}${e.type === '正職' ? '/月' : ''}${e.extraRate ? ` ＋$${e.extraRate}/時` : ''}` : '薪資未填'}</small>` : none;
     const leave = !l ? none : l.end ? `<b class="hr-low">${l.left}</b> / ${l.total} 天<small class="${l.end <= soon && l.left > 0 ? 'hr-low' : ''}">${l.end} 到期</small>` : `0 天<small>${l.start} 起給假</small>`;
     return `<tr class="${e.status === '離職' ? 'left' : ''}"><td><b>${esc(main)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${e.status === '離職' ? '<small>離職</small>' : ''}</td><td>${pay}</td>
       <td>${esc(UNIT_NAMES[e.unit] || e.unit) || none}<small>${esc(e.title)}</small></td><td>${e.startDate ? `${esc(e.startDate)}<small>${Math.floor(m/12)}年${m%12}個月</small>` : none}</td>
-      <td>${leave}</td><td>${c.left} 小時</td><td>${!e.clock ? '不用打卡' : e.roster ? '打卡＋排班' : '只打卡'}</td>
+      <td>${leave}</td><td>${c.left} 小時</td><td>${!e.clock ? '不用打卡' : (e.roster ? '打卡＋排班' : '只打卡') + `<small>${e.phone ? '已綁手機' : '還沒綁手機'}</small>`}</td>
       <td data-i="${staff.indexOf(e)}"><button class="btn btn-outline btn-sm" data-do="edit">編輯</button> <button class="btn btn-outline btn-sm" data-do="leave">特休</button> <button class="btn btn-outline btn-sm" data-do="comp">補休</button></td></tr>`;
   }).join('') + '</tbody></table></div>';
 }
@@ -642,7 +809,7 @@ $('hrContent').addEventListener('click', ev => {
   (b.dataset.do === 'leave' ? openLeave : openComp)({ ...e, id: e.hrId, name: e.name || e.nick });
 });
 
-const STAFF_FIELDS = { name:'hName', nick:'hNick', type:'hType', wage:'hWage', status:'hStatus', unit:'hUnit', title:'hTitle', startDate:'hStart', leaveType:'hLeave', idNumber:'hIdNo', birthDate:'hBirth', address:'hAddress', note:'hNote' };
+const STAFF_FIELDS = { name:'hName', nick:'hNick', type:'hType', wage:'hWage', extraRate:'hExtra', status:'hStatus', unit:'hUnit', title:'hTitle', startDate:'hStart', leaveType:'hLeave', idNumber:'hIdNo', birthDate:'hBirth', address:'hAddress', note:'hNote' };
 function openStaff(e) {
   hrCurrent = e || null;
   $('staffTitle').textContent = e ? `編輯員工・${e.nick || e.name}` : '新增員工';
@@ -650,6 +817,7 @@ function openStaff(e) {
   Object.entries(STAFF_FIELDS).forEach(([k, id]) => { $(id).value = v[k] || ''; });
   $('hClock').checked = !!v.clock; $('hRoster').checked = !!v.roster; syncRoster();
   $('staffDel').style.display = e ? '' : 'none';
+  $('staffPhone').style.display = e?.phone ? '' : 'none';
   $('staffDlg').showModal();
 }
 // 不打卡的人也不能排班
@@ -674,6 +842,10 @@ async function saveStaff(ev) {
   const done = await hrDo('saveStaff', { staff: p }, '已儲存');
   staffBusy = false;
   if (done) $('staffDlg').close();
+}
+async function unbindPhone() {
+  const e = hrCurrent;
+  if (confirm(`解除「${e.nick || e.name}」的手機綁定？下次打卡時要重新選名字、設定 PIN。`) && await hrDo('unbindPhone', { empId: e.clockId }, '已解除')) $('staffDlg').close();
 }
 async function delStaff() {
   const e = hrCurrent;
@@ -720,6 +892,11 @@ $('cpList').addEventListener('click', async ev => {
   if (id && confirm('確定刪除這筆補休紀錄？') && await hrDo('deleteCompTime', { id }, '已刪除')) renderComp();
 });
 
+initAttDefaults();
+initPayrollDefault();
+$('doMonth').value = ymd(new Date()).slice(0, 7);
+$('doDate').value = ymd(new Date());
+if (location.hash === '#schedule') switchTab('schedule');
 if (session) startApp(); else showLogin();
 </script>
 </body>
