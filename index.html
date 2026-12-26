@@ -8,115 +8,114 @@
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
 
   :root {
-    --black: #0C0C0C;
-    --black-soft: #1B1B1B;
-    --black-softer: #262626;
-    --orange: #FF6A1A;
-    --orange-light: #FF8A4C;
-    --orange-dark: #D6540E;
-    --orange-pale: rgba(255,106,26,0.14);
-    --white: #FFFFFF;
-    --text-muted: #9C9C97;
-    --border: #2C2C2C;
-    --red: #FF4136;
-    --red-pale: rgba(255,65,54,0.14);
-    --sidebar-w: 200px;
+    --bg: #F4EFE6;
+    --card: #FFFDF9;
+    --field: #FFFFFF;
+    --tint: #F3EADC;
+    --text: #2B2520;
+    --muted: #6B6258;
+    --line: #E6DDCF;
+    --accent: #A34A1B;
+    --accent-pale: #F6E6DA;
+    --red: #B3261E;
+    --red-pale: #F9E1DE;
+    --sidebar-w: 224px;
   }
 
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:'Noto Sans TC',sans-serif; background:var(--black); color:var(--white); display:flex; min-height:100vh; }
+  body { font-family:'Noto Sans TC',sans-serif; background:var(--bg); color:var(--text); display:flex; min-height:100vh; }
 
   /* ── Sidebar ── */
   .sidebar {
     width: var(--sidebar-w);
-    background: var(--black-soft);
-    border-right: 1.5px solid var(--border);
+    background: var(--card);
+    border-right: 1.5px solid var(--line);
     display: flex; flex-direction: column;
     position: fixed; top:0; left:0; bottom:0;
   }
-  .sidebar-brand { padding: 26px 20px 18px; border-bottom: 1px solid var(--border); }
-  .sidebar-brand-name { font-size: 17px; font-weight: 900; letter-spacing: 3px; }
-  .sidebar-brand-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; letter-spacing: 1px; }
+  .sidebar-brand { padding: 26px 20px 18px; border-bottom: 1px solid var(--line); }
+  .sidebar-brand-name { font-size:19px; font-weight: 900; letter-spacing: 3px; }
+  .sidebar-brand-sub { font-size:17px; color: var(--muted); margin-top: 3px; letter-spacing: 1px; }
   .sidebar-nav { flex: 1; padding: 14px 0; }
   .nav-item {
-    padding: 12px 20px;
-    color: var(--text-muted);
-    font-size: 14px; font-weight: 500;
+    padding: 16px 22px;
+    color: var(--text);
+    font-size:22px; font-weight: 500;
     cursor: pointer;
     border-left: 3px solid transparent;
     letter-spacing: 0.5px;
   }
-  .nav-item:hover { background: var(--black-softer); color: var(--white); }
-  .nav-item.active { background: var(--black-softer); color: var(--white); border-left-color: var(--orange); font-weight: 700; }
+  .nav-item:hover { background: var(--tint); color: var(--text); }
+  .nav-item.active { background: var(--tint); color: var(--text); border-left-color: var(--accent); font-weight: 700; }
 
   /* ── Main ── */
   .main { margin-left: var(--sidebar-w); flex:1; display:flex; flex-direction:column; }
   .topbar {
     padding: 16px 28px;
-    border-bottom: 1.5px solid var(--border);
+    border-bottom: 1.5px solid var(--line);
     display:flex; align-items:center; justify-content:space-between;
   }
-  .page-title { font-size: 19px; font-weight: 900; letter-spacing: 1px; }
+  .page-title { font-size:26px; font-weight: 900; letter-spacing: 1px; }
   .content { padding: 24px 28px; flex:1; }
 
   .tab-page { display:none; }
   .tab-page.active { display:block; }
 
   .card {
-    background: var(--black-soft);
-    border: 1.5px solid var(--border);
+    background: var(--card);
+    border: 1.5px solid var(--line);
     border-radius: 16px;
     padding: 22px;
     margin-bottom: 18px;
   }
-  .card-title { font-size: 14px; font-weight: 800; color: var(--orange-light); margin-bottom: 16px; letter-spacing: 1px; }
+  .card-title { font-size:18px; font-weight: 800; color: var(--accent); margin-bottom: 16px; letter-spacing: 1px; }
 
   .toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom: 16px; }
-  .toolbar label { font-size: 13px; color: var(--text-muted); font-weight: 700; }
+  .toolbar label { font-size:17px; color: var(--muted); font-weight: 700; }
   input[type=text], input[type=date], input[type=month], select {
-    padding: 9px 12px; font-size: 14px; font-family:'Noto Sans TC',sans-serif;
-    color: var(--white); background: var(--black-softer);
-    border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 9px 12px; font-size:18px; font-family:'Noto Sans TC',sans-serif;
+    color: var(--text); background: var(--field);
+    border: 1.5px solid var(--line); border-radius: 10px;
   }
-  input:focus, select:focus { outline:none; border-color: var(--orange); }
+  input:focus, select:focus { outline:none; border-color: var(--accent); }
 
   .btn {
-    background: var(--orange); color: var(--black);
+    background: var(--accent); color: #FFF;
     border:none; border-radius:10px; padding:9px 20px;
-    font-size:14px; font-weight:700; font-family:'Noto Sans TC',sans-serif; cursor:pointer;
+    font-size:18px; font-weight:700; font-family:'Noto Sans TC',sans-serif; cursor:pointer;
   }
   .btn:hover { opacity:0.9; }
-  .btn-outline { background:transparent; color:var(--orange-light); border:1.5px solid var(--orange-dark); }
-  .btn-outline:hover { background:var(--orange-pale); }
-  .btn-danger { background:var(--red); color:var(--white); border:none; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:700; font-family:'Noto Sans TC',sans-serif; cursor:pointer; }
-  .btn-sm { padding:5px 12px; font-size:12px; border-radius:8px; }
+  .btn-outline { background:transparent; color:var(--accent); border:1.5px solid var(--accent); }
+  .btn-outline:hover { background:var(--accent-pale); }
+  .btn-danger { background:var(--red); color:#FFF; border:none; border-radius:8px; padding:5px 12px; font-size:17px; font-weight:700; font-family:'Noto Sans TC',sans-serif; cursor:pointer; }
+  .btn-sm { padding:5px 12px; font-size:17px; border-radius:8px; }
 
   .tbl-wrap { overflow-x:auto; }
-  table { width:100%; border-collapse:collapse; font-size:14px; }
-  th { background: var(--black-softer); padding:10px 12px; text-align:left; font-size:12px; font-weight:800; color:var(--text-muted); letter-spacing:0.5px; white-space:nowrap; }
-  td { padding:10px 12px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  table { width:100%; border-collapse:collapse; font-size:18px; }
+  th { background: var(--tint); padding:10px 12px; text-align:left; font-size:17px; font-weight:800; color:var(--muted); letter-spacing:0.5px; white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
   tr:last-child td { border-bottom:none; }
-  tr:hover td { background: var(--black-softer); }
+  tr:hover td { background: var(--bg); }
 
-  .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:800; letter-spacing:0.5px; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:17px; font-weight:800; letter-spacing:0.5px; }
   .badge-late { background:var(--red-pale); color:var(--red); }
-  .badge-ok { background:var(--orange-pale); color:var(--orange-light); }
-  .badge-off { background:var(--black-softer); color:var(--text-muted); }
+  .badge-ok { background:var(--accent-pale); color:var(--accent); }
+  .badge-off { background:var(--tint); color:var(--muted); }
 
-  .empty-hint { color:var(--text-muted); font-size:13px; padding:20px 0; text-align:center; }
+  .empty-hint { color:var(--muted); font-size:17px; padding:20px 0; text-align:center; }
 
   .toast {
     position: fixed; bottom:24px; left:50%; transform:translateX(-50%);
-    background: var(--orange); color: var(--black);
-    padding:10px 20px; border-radius:10px; font-size:14px; font-weight:700;
-    display:none; box-shadow: 0 4px 20px rgba(255,106,26,0.35);
+    background: var(--accent); color: #FFF;
+    padding:10px 20px; border-radius:10px; font-size:18px; font-weight:700;
+    display:none; box-shadow: 0 4px 20px rgba(43,37,32,0.25);
   }
   .toast.show { display:block; }
 
   .stat-row { display:grid; grid-template-columns: repeat(3,1fr); gap:14px; margin-bottom:18px; }
-  .stat-card { background: var(--black-soft); border:1.5px solid var(--border); border-radius:14px; padding:18px; }
-  .stat-label { font-size:11px; color:var(--text-muted); font-weight:700; letter-spacing:1px; margin-bottom:6px; }
-  .stat-val { font-size:26px; font-weight:900; color:var(--orange-light); line-height:1; }
+  .stat-card { background: var(--card); border:1.5px solid var(--line); border-radius:14px; padding:18px; }
+  .stat-label { font-size:17px; color:var(--muted); font-weight:700; letter-spacing:1px; margin-bottom:6px; }
+  .stat-val { font-size:30px; font-weight:900; color:var(--accent); line-height:1; }
 
   /* ── Print ── */
   #printArea { display:none; }
@@ -133,53 +132,54 @@
   }
 
   /* ── 登入 ── */
-  .login-bg { position:fixed; inset:0; background:var(--black); display:none; align-items:center; justify-content:center; z-index:2000; padding:20px; }
+  .login-bg { position:fixed; inset:0; background:var(--bg); display:none; align-items:center; justify-content:center; z-index:2000; padding:20px; }
   .login-bg.show { display:flex; }
-  .login-box { background:var(--black-soft); border:1.5px solid var(--border); border-radius:18px; padding:28px; width:min(400px,100%); }
+  .login-box { background:var(--card); border:1.5px solid var(--line); border-radius:18px; padding:28px; width:min(400px,100%); }
   .login-box h2 { font-size:22px; margin-bottom:18px; }
-  .login-box label { font-size:16px; color:var(--text-muted); display:block; margin-bottom:6px; }
-  .login-box input { width:100%; font-size:18px; padding:12px; color:var(--white); background:var(--black-softer); border:1.5px solid var(--border); border-radius:10px; font-family:'Noto Sans TC',sans-serif; }
-  .login-box .btn { width:100%; font-size:18px; padding:12px; }
-  #loginMsg { color:var(--orange-light); font-size:16px; min-height:26px; margin:10px 0; }
-  #logoutBtn { background:none; color:var(--white); border:1.5px solid var(--border); border-radius:10px; padding:8px 16px; font-size:16px; font-family:inherit; cursor:pointer; }
-  .brand-logo { display:block; width:100%; height:auto; }
+  .login-box label { font-size:18px; color:var(--muted); display:block; margin-bottom:6px; }
+  .login-box input { width:100%; font-size:19px; padding:12px; color:var(--text); background:var(--field); border:1.5px solid var(--line); border-radius:10px; font-family:'Noto Sans TC',sans-serif; }
+  .login-box .btn { width:100%; font-size:19px; padding:12px; }
+  #loginMsg { color:var(--accent); font-size:18px; min-height:26px; margin:10px 0; }
+  #logoutBtn { background:none; color:var(--text); border:1.5px solid var(--line); border-radius:10px; padding:8px 16px; font-size:18px; font-family:inherit; cursor:pointer; }
+  .brand-logo { display:block; width:100%; height:auto; filter:invert(1); } /* 標誌檔是白色的，淺色底要反黑 */
 
   /* ── 人事 ── */
   .main { min-width:0; }
   #tab-employees th, #tab-employees td { padding:10px 7px; } #tab-employees td .btn-sm { padding:5px 9px; }
-  #tab-employees table { font-size:16px; } #tab-employees th { font-size:14px; } #tab-employees .btn-sm { font-size:14px; }
+  #tab-employees table { font-size:18px; } #tab-employees th { font-size:18px; } #tab-employees .btn-sm { font-size:18px; }
   #tab-employees .num { text-align:center; font-weight:700; }
-  .hr-low { color:var(--orange-light); }
-  #tab-employees td small { display:block; font-size:13px; color:var(--text-muted); margin-top:2px; }
-  #tab-employees td small.hr-low { color:var(--orange-light); }
-  .none { color:var(--text-muted); }
+  .hr-low { color:var(--accent); }
+  #tab-employees td small { display:block; font-size:17px; color:var(--muted); margin-top:2px; }
+  #tab-employees td small.hr-low { color:var(--accent); }
+  .none { color:var(--muted); }
   tr.left td { opacity:.55; }
-  .toolbar .check, .hr-form .check { display:flex; align-items:center; gap:8px; font-size:16px; color:var(--white); }
-  .check input { width:20px; height:20px; accent-color:var(--orange); }
-  .hr-note { font-size:14px; color:var(--text-muted); margin-top:14px; }
-  dialog { margin:auto; width:min(760px,94vw); max-height:90vh; overflow:auto; background:var(--black-soft); color:var(--white); border:1.5px solid var(--border); border-radius:18px; padding:26px; font-size:16px; }
+  .toolbar .check, .hr-form .check { display:flex; align-items:center; gap:8px; font-size:18px; color:var(--text); }
+  .check input { width:20px; height:20px; accent-color:var(--accent); }
+  .hr-note { font-size:18px; color:var(--muted); margin-top:14px; }
+  dialog { margin:auto; width:min(760px,94vw); max-height:90vh; overflow:auto; background:var(--card); color:var(--text); border:1.5px solid var(--line); border-radius:18px; padding:26px; font-size:18px; }
   dialog::backdrop { background:rgba(0,0,0,.65); }
-  dialog h2 { font-size:20px; margin-bottom:18px; }
-  dialog input, dialog select { color-scheme:dark; }
-  input[type=number] { padding:9px 12px; font-family:inherit; color:var(--white); background:var(--black-softer); border:1.5px solid var(--border); border-radius:10px; }
-  dialog input, dialog select { font-size:16px !important; }
-  dialog .toolbar label { font-size:15px; display:grid; gap:4px; } dialog .toolbar { align-items:flex-end; }
+  dialog h2 { font-size:24px; margin-bottom:18px; }
+  dialog input, dialog select { color-scheme:light; }
+  input[type=number] { padding:9px 12px; font-family:inherit; color:var(--text); background:var(--field); border:1.5px solid var(--line); border-radius:10px; }
+  dialog input, dialog select { font-size:18px !important; }
+  dialog .toolbar label { font-size:18px; display:grid; gap:4px; } dialog .toolbar { align-items:flex-end; }
   dialog .toolbar input[type=number] { width:90px; }
   .hr-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
-  .hr-form label { display:grid; gap:5px; font-size:15px; color:var(--text-muted); }
+  .hr-form label { display:grid; gap:5px; font-size:18px; color:var(--muted); }
   .hr-actions { display:flex; gap:10px; margin-top:20px; }
-  .hr-sum { font-size:17px; font-weight:700; margin-bottom:12px; }
+  .hr-sum { font-size:19px; font-weight:700; margin-bottom:12px; }
   .hr-list { max-height:38vh; overflow:auto; }
   #tab-leave .hr-list { max-height:none; }
-  #tab-leave .toolbar label { font-size:15px; display:grid; gap:4px; } #tab-leave .toolbar { align-items:flex-end; }
-  #tab-leave input, #tab-leave select, input[type=time] { font-size:16px; color-scheme:dark; }
-  input[type=time] { padding:9px 12px; font-family:inherit; color:var(--white); background:var(--black-softer); border:1.5px solid var(--border); border-radius:10px; }
-  .hr-item { flex-wrap:wrap; font-size:16px; } .hr-item .btn-sm { font-size:15px; }
+  #tab-leave .toolbar label { font-size:18px; display:grid; gap:4px; } #tab-leave .toolbar { align-items:flex-end; }
+  #tab-leave input, #tab-leave select, input[type=time] { font-size:18px; color-scheme:light; }
+  input[type=time] { padding:9px 12px; font-family:inherit; color:var(--text); background:var(--field); border:1.5px solid var(--line); border-radius:10px; }
+  .hr-item { flex-wrap:wrap; font-size:18px; } .hr-item .btn-sm { font-size:18px; }
   .hr-item .gap { flex:1; }
-  .pay-warn { color:var(--orange-light); font-size:16px; } .pay-warn:not(:empty) { margin-bottom:14px; }
-  .hr-item { display:flex; gap:14px; align-items:center; padding:9px 12px; border-bottom:1px solid var(--border); }
+  .pay-warn { color:var(--accent); font-size:18px; } .pay-warn:not(:empty) { margin-bottom:14px; }
+  .hr-item { display:flex; gap:14px; align-items:center; padding:9px 12px; border-bottom:1px solid var(--line); }
   .hr-item span:nth-last-child(2) { flex:1; }
-  .hr-item.old { color:var(--text-muted); }
+  #issueList { max-height:330px; overflow:auto; }
+  .hr-item.old { color:var(--muted); }
 
   #schedFrame { display:block; width:100%; height:calc(100vh - 120px); min-height:520px; border:0; }
 
@@ -190,19 +190,19 @@
     .sidebar-brand { padding:14px 16px; }
     .sidebar .brand-logo { width:150px; }
     .sidebar-nav { display:flex; padding:0; }
-    .nav-item { flex:1; justify-content:center; text-align:center; padding:14px 4px; font-size:15px; border-left:none; border-bottom:3px solid transparent; }
-    .nav-item.active { border-bottom-color:var(--orange); }
+    .nav-item { flex:1; justify-content:center; text-align:center; padding:14px 1px; font-size:17px; letter-spacing:0; border-left:none; border-bottom:3px solid transparent; }
+    .nav-item.active { border-bottom-color:var(--accent); }
     .main { margin-left:0; width:100%; }
     .topbar { padding:12px 16px; } .content { padding:16px 12px; } .card { padding:16px; }
     #hrContent thead { display:none; }
     #hrContent table, #hrContent tbody { display:block; }
-    #hrContent tr { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px 4px; border-bottom:1px solid var(--border); }
+    #hrContent tr { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px 4px; border-bottom:1px solid var(--line); }
     #hrContent td { display:block; padding:0 !important; border:none; background:none !important; }
     #hrContent td:first-child, #hrContent td:last-child { grid-column:1 / -1; }
-    #hrContent td:first-child b { font-size:20px; }
+    #hrContent td:first-child b { font-size:24px; }
     #hrContent td:last-child { display:flex; gap:8px; }
-    #hrContent td:last-child .btn-sm { flex:1; min-height:46px; font-size:16px; }
-    #hrContent td:not(:first-child):not(:last-child)::before { display:block; font-size:13px; color:var(--text-muted); }
+    #hrContent td:last-child .btn-sm { flex:1; min-height:46px; font-size:18px; }
+    #hrContent td:not(:first-child):not(:last-child)::before { display:block; font-size:17px; color:var(--muted); }
     #hrContent td:nth-child(2)::before { content:'類型・薪資'; }
     #hrContent td:nth-child(3)::before { content:'單位・職稱'; }
     #hrContent td:nth-child(4)::before { content:'到職日'; }
@@ -320,7 +320,7 @@
             <tbody id="payrollTableBody"><tr><td colspan="11" class="empty-hint">請選擇月份後試算</td></tr></tbody>
           </table>
         </div>
-        <div style="font-size:12px;color:var(--text-muted);margin-top:14px">
+        <div style="font-size:17px;line-height:1.7;color:var(--muted);margin-top:14px">
           PT 每日超過 8 小時：前 2 小時加班費 × 1.34，超過 2 小時部分 × 1.67。國定假日（班表標「國定」）PT 當天固定 × 2，基準用當時的法定最低時薪（2026 年 196 元，2027 年起 205 元）；正職加一天工資，已經登記補休的那天不加。遲到扣款：正職＝遲到分鐘 × 月薪 ÷ 30 ÷ 8 ÷ 60；PT 從實際打卡時間起算薪水，不另外扣。勞健保自付額依員工資料的投保級距計算，一律算整個月；沒填級距就不扣。所得稅、勞退自提都沒有扣。
         </div>
       </div>

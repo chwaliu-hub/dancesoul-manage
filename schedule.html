@@ -5,149 +5,96 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DANCESOUL · 班表管理</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
-
-  :root {
-    --black: #0C0C0C;
-    --black-soft: #1B1B1B;
-    --black-softer: #262626;
-    --orange: #FF6A1A;
-    --orange-light: #FF8A4C;
-    --orange-dark: #D6540E;
-    --orange-pale: rgba(255,106,26,0.14);
-    --white: #FFFFFF;
-    --text-muted: #9C9C97;
-    --border: #2C2C2C;
-    --red: #FF4136;
-  }
-
+  :root { --bg:#F4EFE6; --card:#FFFDF9; --field:#FFFFFF; --text:#2B2520; --muted:#6B6258; --line:#E6DDCF; --accent:#A34A1B; --accent-pale:#F6E6DA; --red:#B3261E; }
   * { margin:0; padding:0; box-sizing:border-box; }
-  body {
-    font-family: 'Noto Sans TC', sans-serif;
-    background: var(--black);
-    color: var(--white);
-    min-height: 100vh;
-  }
+  body { font-family:'Noto Sans TC', sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+  .wrap { max-width:1400px; margin:0 auto; padding:3px 3px 0; }
+  .toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
 
-  .wrap { max-width: 1320px; margin: 0 auto; }
-
-  .header { text-align: center; margin-bottom: 24px; }
-  .brand-name {
-    font-size: 22px; font-weight: 900; letter-spacing: 4px; color: var(--white);
-  }
-  .sub-title { font-size: 13px; color: var(--text-muted); letter-spacing: 1px; margin-top: 4px; }
-
-  .card {
-    background: var(--black-soft);
-    border: 1.5px solid var(--border);
-    border-radius: 18px;
-    padding: 20px;
-    margin-bottom: 20px;
-  }
-
-  .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-  .toolbar label { font-size: 13px; color: var(--text-muted); font-weight: 700; }
-  input[type=date] {
-    padding: 9px 12px;
-    font-size: 14px;
-    font-family: 'Noto Sans TC', sans-serif;
-    color: var(--white);
-    background: var(--black-softer);
-    border: 1.5px solid var(--border);
-    border-radius: 10px;
-  }
-  .btn {
-    background: var(--orange);
-    color: var(--black);
-    border: none;
-    border-radius: 10px;
-    padding: 9px 20px;
-    font-size: 14px;
-    font-weight: 700;
-    font-family: 'Noto Sans TC', sans-serif;
-    cursor: pointer;
-  }
-  .btn:hover { opacity: 0.9; }
-  .btn-outline {
-    background: transparent;
-    color: var(--orange-light);
-    border: 1.5px solid var(--orange-dark);
-  }
-  .btn-outline:hover { background: var(--orange-pale); opacity: 1; }
-  .hint { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
-  .hint code { background: var(--black-softer); padding: 2px 6px; border-radius: 4px; color: var(--orange-light); }
-
-  /* ── 控制列 ── */
-  input[type=month] { padding:9px 12px; font-size:16px; font-family:inherit; color:var(--white); background:var(--black-softer); border:1.5px solid var(--border); border-radius:10px; color-scheme:dark; }
-  .btn { font-size:16px; }
+  .btn { background:var(--accent); color:#FFF; border:1.5px solid var(--accent); border-radius:12px; padding:9px 20px; min-height:46px; font:700 18px 'Noto Sans TC', sans-serif; cursor:pointer; }
+  .btn:hover { filter:brightness(1.08); }
   .btn:disabled { opacity:.4; cursor:default; }
-  .hint { font-size:15px; line-height:1.7; }
-  .people { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
-  .people span { font-size:15px; font-weight:700; color:var(--text-muted); }
-  .person { min-height:46px; padding:6px 18px; border-radius:12px; border:2px solid var(--border); background:var(--black-softer); color:var(--white); font-family:inherit; font-size:17px; font-weight:700; cursor:pointer; }
-  .person.on { border-color:var(--orange); background:var(--orange); color:var(--black); }
-  #dirty { font-size:16px; color:var(--orange-light); font-weight:700; }
-  .bar { position:sticky; bottom:0; background:var(--black-soft); padding:14px 0; margin:0; z-index:3; }
-  button:focus-visible { outline:3px solid var(--orange-dark); outline-offset:-3px; }
+  .btn-outline { background:var(--card); color:var(--accent); border-color:#D9C6B4; }
+  .btn-outline:hover { background:var(--accent-pale); filter:none; }
+  input[type=month], dialog input { min-height:46px; padding:8px 14px; font:700 20px 'Noto Sans TC', sans-serif; color:var(--text); background:var(--field); border:1.5px solid var(--line); border-radius:12px; }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
 
-  /* ── 月班表（照櫃檯輪值表的樣子）── */
-  .sched-scroll { overflow-x:auto; }
-  .roster { width:100%; min-width:1080px; border-collapse:collapse; table-layout:fixed; background:#FFF; color:#111; font-size:16px; }
-  .roster th, .roster td { border:1.5px solid #111; padding:0; text-align:center; height:36px; }
-  .roster thead th { background:#000; color:#FFF; font-size:17px; }
-  .roster .g { width:44px; font-weight:500; }
-  .roster .t { width:116px; font-size:14px; font-weight:500; white-space:nowrap; }
-  .roster .d td { background:#F8CBAD; font-weight:700; }
-  .roster .ft td { background:#E7E6E6; }
-  .roster .eve { background:#D9E1F2 !important; }
-  .roster button { width:100%; min-height:36px; font:inherit; color:inherit; background:none; border:none; cursor:pointer; line-height:1.4; padding:3px; overflow-wrap:anywhere; }
-  .roster button:hover { background:rgba(255,106,26,.18); }
-  .roster .d button.hol { color:#B3261E; }
-  .roster .d button.today { text-decoration:underline; text-underline-offset:4px; }
-  .roster .copy { font-size:13px; font-weight:700; }
-  .roster .me { background:var(--orange); color:#111; font-weight:700; border-radius:5px; padding:1px 6px; }
-  .roster .new { border-bottom:2.5px solid var(--orange-dark); }
-  .roster .gap td { height:0; }
-  dialog { margin:auto; background:var(--black-soft); color:var(--white); border:1.5px solid var(--border); border-radius:18px; padding:24px; font-size:17px; }
-  dialog::backdrop { background:rgba(0,0,0,.6); }
-  dialog input { padding:9px 12px; font-size:17px; font-family:inherit; color:var(--white); background:var(--black-softer); border:1.5px solid var(--border); border-radius:10px; color-scheme:dark; }
+  /* ── 選人 ── */
+  .people { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:18px 0 10px; }
+  .people span { font-size:17px; font-weight:700; color:var(--muted); }
+  .people span:not(:first-child) { margin-left:14px; }
+  .person { min-height:46px; padding:6px 20px; border-radius:23px; border:2px solid transparent; background:var(--c); color:var(--text); font:700 19px 'Noto Sans TC', sans-serif; cursor:pointer; }
+  .person:hover { border-color:var(--accent); }
+  .person.on { background:var(--accent); color:#FFF; }
+  .hint { font-size:17px; line-height:1.7; color:var(--muted); margin-bottom:16px; }
 
-  .empty-hint { color: var(--text-muted); font-size: 13px; padding: 20px 0; text-align: center; }
+  /* ── 月班表：一週一張卡片 ── */
+  .roster { overflow-x:auto; }
+  .week { width:100%; min-width:1100px; table-layout:fixed; border-collapse:separate; border-spacing:0; background:var(--card); border:1px solid var(--line); border-radius:18px; margin-bottom:18px; font-size:18px; }
+  .week th, .week td { padding:3px; text-align:center; vertical-align:middle; border-top:1px solid var(--line); }
+  .week thead th { border-top:none; padding:8px 4px; vertical-align:top; }
+  .week .g { width:62px; } .week .t { width:124px; font-size:17px; font-weight:500; color:var(--muted); white-space:nowrap; }
+  .week .g b { display:inline-block; font-size:17px; border-radius:8px; padding:4px 7px; background:#EFE7DA; }
+  .week .fts td { border-top:2px solid #D5C8B5; }
+  .week .we { background:#FBF6EC; }
+  .week tr:last-child td:first-child { border-bottom-left-radius:18px; } .week tr:last-child td:last-child, .week th:last-child { border-bottom-right-radius:18px; } .week th:last-child { border-radius:0 18px 0 0; }
+  .week td button, .week th button { width:100%; min-height:40px; font:inherit; color:inherit; background:none; border:none; border-radius:10px; cursor:pointer; }
+  .week td button { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; align-items:center; padding:3px; }
+  .week td button:hover { background:var(--accent-pale); }
+  .week td button:empty:hover::after { content:'＋'; color:var(--accent); font-weight:700; }
+  .week .day { line-height:1.25; padding:2px; }
+  .week .day small { display:block; font-size:17px; font-weight:500; color:var(--muted); }
+  .week .day b { display:inline-block; min-width:38px; font-size:26px; line-height:36px; border-radius:19px; }
+  .week .day:hover { background:var(--accent-pale); }
+  .week .today b { background:var(--text); color:#FFF; }
+  .week .hol, .week .hol small { color:var(--red); } .week .hol.today b { background:var(--red); color:#FFF; }
+  .week .day i { display:block; font-style:normal; font-size:16px; font-weight:500; color:var(--accent); }
+  .week .copy { font-size:17px; font-weight:700; color:var(--accent); }
+  .week .copy:hover { background:var(--accent-pale); }
+  .week .etc td { font-size:17px; } .week .etc button { min-height:32px; }
+  .name { display:inline-block; background:var(--c); border-radius:14px; padding:2px 11px; font-weight:700; line-height:1.5; }
+  .name.me { background:var(--accent); color:#FFF; }
+  .name.new { box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--accent); margin:2px 4px; }
 
-  .toast {
-    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-    background: var(--orange); color: var(--black);
-    padding: 10px 20px; border-radius: 10px;
-    font-size: 14px; font-weight: 700;
-    display: none;
-    box-shadow: 0 4px 20px rgba(255,106,26,0.35);
+  .bar { position:sticky; bottom:0; background:var(--bg); padding:14px 0; z-index:3; }
+  #dirty { font-size:18px; color:var(--accent); font-weight:700; }
+  dialog { margin:auto; background:var(--card); color:var(--text); border:none; border-radius:18px; padding:26px; font-size:19px; }
+  dialog::backdrop { background:rgba(43,37,32,.5); }
+  .empty-hint { color:var(--muted); font-size:18px; padding:40px 0; text-align:center; }
+  .toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%); background:var(--text); color:#FFF; padding:12px 22px; border-radius:12px; font-size:18px; font-weight:700; display:none; z-index:5; }
+  .toast.show { display:block; }
+
+  @media (max-width:700px) {
+    .wrap { padding:3px; }
+    .toolbar { gap:8px; flex-wrap:nowrap; } .toolbar .btn { padding:9px 12px; white-space:nowrap; } .toolbar input { flex:1; min-width:0; padding:8px; font-size:18px; }
+    .week { min-width:900px; } .week .g { width:50px; } .week .t { width:96px; font-size:16px; }
   }
-  .toast.show { display: block; }
 
-  /* ── 列印：A4 橫式 ── */
+  /* ── 列印：A4 橫式，一個月一張 ── */
   #printArea { display:none; }
   @page { size:A4 landscape; margin:8mm; }
   @media print {
-    body { background:#FFF; padding:0; min-height:0; }
+    body { background:#FFF; min-height:0; }
     body > *:not(#printArea) { display:none !important; }
-    #printArea { display:block !important; color:#000; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    .ptitle { display:flex; justify-content:space-between; font-size:17px; font-weight:500; padding:0 20px 8px; }
-    .ptitle small { font-size:12px; align-self:center; min-width:130px; }
-    #printArea .roster { min-width:0; font-size:12px; }
-    #printArea .roster th, #printArea .roster td { height:4.6mm; border:1px solid #000; line-height:1.2; }
-    #printArea .roster thead th { font-size:13px; }
-    #printArea .roster .g { width:9mm; } #printArea .roster .t { width:26mm; font-size:11px; }
-    #printArea .roster tr { break-inside:avoid; }
+    #printArea { display:block !important; color:#111; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .ptitle { display:flex; justify-content:space-between; align-items:baseline; font-size:19px; font-weight:700; padding:0 4px 2mm; }
+    .ptitle small { font-size:12px; font-weight:500; min-width:130px; }
+    #printArea .roster { overflow:visible; }
+    #printArea .week { min-width:0; font-size:11px; margin-bottom:1.6mm; border-color:#B9AE9E; border-radius:6px; break-inside:avoid; }
+    #printArea .week th, #printArea .week td { height:4.1mm; padding:0 1px; line-height:1.15; border-color:#D8CDBD; }
+    #printArea .week thead th { background:#EFE7DA; font-size:12px; vertical-align:middle; }
+    #printArea .week .g { width:11mm; } #printArea .week .t { width:22mm; font-size:10.5px; color:#444; }
+    #printArea .week .g b { font-size:10.5px; padding:0 4px; }
+    #printArea .name { padding:0 6px; line-height:1.3; border-radius:7px; }
+    #printArea th { border-radius:0 !important; }
+    #printArea .etc td { font-size:9.5px; } #printArea .etc .name { font-size:9.5px; padding:0 3px; white-space:nowrap; }
+    #printArea .six { zoom:.88; } /* 跨六週的月份也要印在一張 */
   }
-
-  /* ── 登入 ── */
-  .brand-logo { display:block; width:min(260px, 70vw); margin:0 auto 10px; height:auto; }
 </style>
 </head>
 <body>
 
 <div class="wrap">
-  <div class="card">
     <div class="toolbar">
       <button class="btn btn-outline" onclick="moveMonth(-1)">← 上個月</button>
       <input type="month" id="month" aria-label="選擇月份" onchange="loadMonth()">
@@ -155,7 +102,7 @@
     </div>
     <div class="people" id="people"></div>
     <div class="hint">先點上面的人名，再點班表的格子排進去；再點一次就取消。點日期可以標記國定假日。</div>
-    <div class="sched-scroll" id="grid"><div class="empty-hint">載入中…</div></div>
+    <div id="grid"><div class="empty-hint">載入中…</div></div>
     <div class="toolbar bar">
       <button class="btn" id="saveBtn" onclick="saveSchedule()" disabled>儲存班表</button>
       <button class="btn btn-outline" id="undoBtn" onclick="undo()" disabled>復原</button>
@@ -163,7 +110,6 @@
       <span style="flex:1"></span>
       <button class="btn btn-outline" onclick="printMonth()">列印</button>
     </div>
-  </div>
 </div>
 
 <dialog id="otherDlg">
@@ -199,7 +145,9 @@ const ROWS = [
   { type: 'FT', wd: '11:00-19:30', we: '11:00-19:30' },
   { type: 'FT', wd: '14:30-23:00', we: '13:30-22:00' }
 ];
-const EVENING = '18:00-22:00'; // 底色標成淺藍的班
+// 每個人固定一個顏色，依名單順序輪流
+const COLORS = ['#F2D3BC', '#CADFCF', '#CFDAEC', '#EBCFD8', '#EADFAE', '#DAD0EA', '#C3DFE1', '#E0D2C0', '#D6E3B5', '#F0C9C2'];
+const colorOf = e => COLORS[employees.indexOf(e) % COLORS.length];
 
 let employees = [];
 let schedCache = {};   // 後端已存的班表 { "員工ID_日期": "11:30-15:30,15:00-19:30" }
@@ -309,7 +257,7 @@ async function loadMonth() {
 }
 
 function renderPeople() {
-  const chip = e => `<button class="person${e.id === who ? ' on' : ''}" aria-pressed="${e.id === who}" data-id="${esc(e.id)}">${esc(e.name)}</button>`;
+  const chip = e => `<button class="person${e.id === who ? ' on' : ''}" style="--c:${colorOf(e)}" aria-pressed="${e.id === who}" data-id="${esc(e.id)}">${esc(e.name)}</button>`;
   document.getElementById('people').innerHTML = ['PT', 'FT'].map(t => {
     const list = employees.filter(e => typeOf(e) === t);
     return list.length ? `<span>${t === 'PT' ? 'PT' : 'FT 正職'}</span>${list.map(chip).join('')}` : '';
@@ -333,47 +281,49 @@ function peopleIn(ds, slots, row) {
 function slotsFor(d) { return ROWS.map(r => ({ type: r.type, time: isWeekend(d) ? r.we : r.wd })); }
 
 function buildTable(forPrint) {
-  const today = toDateStr(new Date());
-  const dayHead = ['MON','TUE','WED','THU','FRI','','SAT','SUN'].map(x => `<th${x ? '' : ' class="t"'}>${x}</th>`).join('');
-  let h = `<table class="roster"><thead><tr><th class="g"></th><th class="t"></th>${dayHead}</tr></thead><tbody>`;
-  const span = (e, ds, extra = '') => {
-    const cls = forPrint ? '' : [e.id === who && 'me', keyOf(e.id, ds) in edits && 'new'].filter(Boolean).join(' ');
-    return `<span${cls ? ` class="${cls}"` : ''}>${esc(e.name)}${leaves[keyOf(e.id, ds)] ? '（假）' : ''}${extra}</span>`;
+  const today = toDateStr(new Date()), show = t => t.replace('-', ' – ');
+  const we = i => i > 4 ? ' class="we"' : '';
+  const label = d => `${d.getMonth()+1}月${d.getDate()}日`;
+  const name = (e, ds, extra = '') => {
+    const cls = forPrint ? '' : [e.id === who && ' me', keyOf(e.id, ds) in edits && ' new'].filter(Boolean).join('');
+    return `<span class="name${cls}" style="--c:${colorOf(e)}">${esc(e.name)}${leaves[keyOf(e.id, ds)] ? '（假）' : ''}${extra}</span>`;
   };
-  const off = ds => { const n = employees.filter(e => leaves[keyOf(e.id, ds)]).map(e => esc(e.name)).join('、'); return n && `<br>請假：${n}`; };
-  weeksOf(curMonth()).forEach((w, wi) => {
-    const date = d => {
-      if (!d) return '<td></td>';
-      const ds = toDateStr(d), hol = dayIsHoliday(ds), txt = `${d.getMonth()+1}月${d.getDate()}日${hol ? '（國定）' : ''}`;
-      return forPrint ? `<td>${txt}</td>` : `<td><button class="${hol ? 'hol' : ''}${ds === today ? ' today' : ''}" data-day="${ds}" aria-pressed="${hol}">${txt}${off(ds)}</button></td>`;
+  // 週一到週五、中間放週末的時間、週六日
+  const line = (w, cell, mid) => w.slice(0, 5).map((d, i) => cell(d, i)).join('') + mid + w.slice(5).map((d, i) => cell(d, i + 5)).join('');
+
+  return '<div class="roster">' + weeksOf(curMonth()).map((w, wi) => {
+    const head = (d, i) => {
+      if (!d) return `<th${we(i)}></th>`;
+      const ds = toDateStr(d), hol = dayIsHoliday(ds), wd = '一二三四五六日'[i];
+      if (forPrint) return `<th${we(i)}><span class="${hol ? 'hol' : ''}">${d.getMonth()+1}/${d.getDate()}（${wd}）${hol ? '國定' : ''}</span></th>`;
+      const off = employees.filter(e => leaves[keyOf(e.id, ds)]).map(e => esc(e.name)).join('、');
+      return `<th${we(i)}><button class="day${hol ? ' hol' : ''}${ds === today ? ' today' : ''}" data-day="${ds}" aria-pressed="${hol}" aria-label="${label(d)} 國定假日"><small>週${wd}${hol ? '・國定' : ''}</small><b>${d.getDate()}</b>${off ? `<i>請假：${off}</i>` : ''}</button></th>`;
     };
-    h += `<tr class="d"><td></td><td>${forPrint ? '' : `<button class="copy" data-copy="${wi}">複製上週</button>`}</td>${w.slice(0,5).map(date).join('')}<td></td>${w.slice(5).map(date).join('')}</tr>`;
+    let h = `<table class="week"><thead><tr><th class="g"></th><th class="t">${forPrint ? '' : `<button class="copy" data-copy="${wi}">複製上週</button>`}</th>${line(w, head, '<th class="t we"></th>')}</tr></thead><tbody>`;
     ROWS.forEach((r, ri) => {
-      const cell = d => {
+      const cell = (d, i) => {
         const time = d && (isWeekend(d) ? r.we : r.wd);
-        if (!time) return '<td></td>';
-        const ds = toDateStr(d), slots = slotsFor(d);
-        const names = peopleIn(ds, slots, { type: r.type, time }).map(e => span(e, ds)).join('、');
-        return forPrint ? `<td>${names}</td>` : `<td><button data-ds="${ds}" data-time="${time}" data-type="${r.type}" aria-label="${d.getMonth()+1}月${d.getDate()}日 ${r.type} ${time}">${names || '&nbsp;'}</button></td>`;
+        if (!time) return `<td${we(i)}></td>`;
+        const ds = toDateStr(d);
+        const names = peopleIn(ds, slotsFor(d), { type: r.type, time }).map(e => name(e, ds)).join(forPrint ? ' ' : '');
+        return `<td${we(i)}>${forPrint ? names : `<button data-ds="${ds}" data-time="${time}" data-type="${r.type}" aria-label="${label(d)} ${r.type} ${time}">${names}</button>`}</td>`;
       };
       const first = ri === 0 || ROWS[ri-1].type !== r.type;
-      const g = first ? `<td class="g" rowspan="${ROWS.filter(x => x.type === r.type).length}">${r.type}</td>` : '';
-      const show = t => t.replace('-', ' - ');
-      h += `<tr class="${r.type.toLowerCase()}">${g}<td class="t">${show(r.wd)}</td>${w.slice(0,5).map(cell).join('')}<td class="t${r.we === EVENING ? ' eve' : ''}">${show(r.we)}</td>${w.slice(5).map(cell).join('')}</tr>`;
+      const g = first ? `<td class="g" rowspan="${ROWS.filter(x => x.type === r.type).length}"><b>${r.type === 'PT' ? 'PT' : '正職'}</b></td>` : '';
+      h += `<tr${first && ri ? ' class="fts"' : ''}>${g}<td class="t">${show(r.wd)}</td>${line(w, cell, `<td class="t we">${show(r.we)}</td>`)}</tr>`;
     });
     // 不在固定班別裡的時間
     let any = false;
-    const other = d => {
-      if (!d) return '<td></td>';
+    const other = (d, i) => {
+      if (!d) return `<td${we(i)}></td>`;
       const ds = toDateStr(d), times = slotsFor(d).map(x => x.time);
-      const names = employees.flatMap(e => segsOf(valueOf(keyOf(e.id, ds))).filter(t => !times.includes(t)).map(t => span(e, ds, `<br>${esc(t)}`))).join('<br>');
+      const names = employees.flatMap(e => segsOf(valueOf(keyOf(e.id, ds))).filter(t => !times.includes(t)).map(t => name(e, ds, ` ${esc(t)}`))).join(' ');
       if (names) any = true;
-      return forPrint ? `<td>${names}</td>` : `<td><button data-other="${ds}" aria-label="${d.getMonth()+1}月${d.getDate()}日 其他時間">${names || '&nbsp;'}</button></td>`;
+      return `<td${we(i)}>${forPrint ? names : `<button data-other="${ds}" aria-label="${label(d)} 其他時間">${names}</button>`}</td>`;
     };
-    const row = `<tr><td class="g"></td><td class="t">其他時間</td>${w.slice(0,5).map(other).join('')}<td></td>${w.slice(5).map(other).join('')}</tr>`;
-    if (!forPrint || any) h += row;
-  });
-  return h + '</tbody></table>';
+    const row = `<tr class="etc"><td class="g"></td><td class="t">其他時間</td>${line(w, other, '<td class="t we"></td>')}</tr>`;
+    return h + (!forPrint || any ? row : '') + '</tbody></table>';
+  }).join('') + '</div>';
 }
 function render() {
   document.getElementById('grid').innerHTML = buildTable(false);
@@ -477,7 +427,7 @@ window.addEventListener('beforeunload', e => { if (Object.keys(edits).length) e.
 function printMonth() {
   if (!document.querySelector('#grid .roster')) { toast('班表還沒載入完成'); return; }
   const [y, m] = curMonth().split('-').map(Number);
-  document.getElementById('printArea').innerHTML = `<div class="ptitle"><span>DANCE SOUL</span><span>${y}年　${m}月</span><span>櫃檯輪值表</span><small>排班人員/</small><small>主管/</small></div>` + buildTable(true);
+  document.getElementById('printArea').innerHTML = `<div class="ptitle"><span>DANCE SOUL</span><span>${y}年　${m}月</span><span>櫃檯輪值表</span><small>排班人員/</small><small>主管/</small></div><div${weeksOf(curMonth()).length > 5 ? ' class="six"' : ''}>${buildTable(true)}</div>`;
   window.print();
 }
 
