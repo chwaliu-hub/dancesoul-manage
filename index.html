@@ -796,7 +796,7 @@ function renderStaff() {
   $('hrContent').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>姓名</th><th>類型・薪資</th><th>單位・職稱</th><th>到職日</th><th>特休剩餘</th><th>補休剩餘</th><th>打卡・排班</th><th></th></tr></thead><tbody>` + list.map(e => {
     const l = e.startDate ? leaveOf({ ...e, id: e.hrId }) : null, c = compOf(e.hrId), m = l ? monthsWorked(e.startDate) : 0;
     const main = e.nick || e.name, sub = e.name && e.name !== main ? e.name : '';
-    const pay = e.type ? `${esc(e.type)}<small>${e.type === 'PT' ? `$${e.wage}/時` : e.wage ? `$${e.wage}${e.type === '正職' ? '/月' : ''}${e.extraRate ? ` ＋$${e.extraRate}/時` : ''}` : '薪資未填'}</small>${e.grade ? `<small>投保 $${e.grade}，自付 $${e.laborIns + e.healthIns}</small>` : ''}` : none;
+    const pay = e.type ? `${esc(e.type)}<small>${e.type === 'PT' ? `$${e.wage}/時` : e.wage ? `$${e.wage}${e.type === '正職' ? '/月' : ''}${e.extraRate ? ` ＋$${e.extraRate}/時` : ''}` : '薪資未填'}</small>${e.grade ? `<small>投保 $${e.grade}</small><small>勞保 $${e.laborIns}</small><small>健保 ${e.health === '不保' ? '不在公司保' : '$' + e.healthIns}</small>` : ''}` : none;
     const leave = !l ? none : l.end ? `<b class="hr-low">${l.left}</b> / ${l.total} 天<small class="${l.end <= soon && l.left > 0 ? 'hr-low' : ''}">${l.end} 到期</small>` : `0 天<small>${l.start} 起給假</small>`;
     return `<tr class="${e.status === '離職' ? 'left' : ''}"><td><b>${esc(main)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${e.status === '離職' ? '<small>離職</small>' : ''}</td><td>${pay}</td>
       <td>${esc(UNIT_NAMES[e.unit] || e.unit) || none}<small>${esc(e.title)}</small></td><td>${e.startDate ? `${esc(e.startDate)}<small>${Math.floor(m/12)}年${m%12}個月</small>` : none}</td>
