@@ -321,7 +321,7 @@
           </table>
         </div>
         <div style="font-size:17px;line-height:1.7;color:var(--muted);margin-top:14px">
-          PT 每日超過 8 小時：前 2 小時加班費 × 1.34，超過 2 小時部分 × 1.67。國定假日（班表標「國定」）PT 當天固定 × 2，基準用當時的法定最低時薪（2026 年 196 元，2027 年起 205 元）；正職加一天工資，已經登記補休的那天不加。遲到扣款：正職＝遲到分鐘 × 月薪 ÷ 30 ÷ 8 ÷ 60；PT 從實際打卡時間起算薪水，不另外扣。勞健保自付額依員工資料的投保級距計算，一律算整個月；沒填級距就不扣。所得稅、勞退自提都沒有扣。
+          PT 每日超過 8 小時：前 2 小時加班費 × 1.34，超過 2 小時部分 × 1.67。國定假日（班表標「國定」）PT 當天用本人時薪 × 2（時薪不低於法定最低：2026 年 196 元，2027 年起 205 元）；正職加一天工資，已經登記補休的那天不加。遲到扣款：正職＝遲到分鐘 × 月薪 ÷ 30 ÷ 8 ÷ 60；PT 從實際打卡時間起算薪水，不另外扣。勞健保自付額依員工資料的投保級距計算，一律算整個月；沒填級距就不扣。所得稅、勞退自提都沒有扣。
         </div>
       </div>
     </div>
@@ -726,7 +726,7 @@ function printSlips(rows) {
     const items = [[full ? '月薪' : `正常工時薪資（時薪 ${money(r.wage)}）`, r.base], [`上班時數 ${r.hours} 小時 × 時薪 ${money(r.extraRate)}`, r.hourlyPay], ['加班費', r.overtimePay], [full ? '國定假日出勤加給' : '國定假日薪資', r.holidayPay], ['請假給薪', r.leavePay], [`遲到扣款（${r.lateMinutes} 分鐘）`, -r.deduction], ['請假扣款', -r.leaveDeduct], [`勞保自付額（投保級距 ${money(r.grade)}）`, -r.laborIns], [`健保自付額${r.health > 0 ? `（含眷屬 ${r.health} 人）` : ''}`, -r.healthIns]].filter((x, i) => !i || x[1]);
     return `<div class="slip"><h2>薪資單　${esc(payrollMonth.replace('-', ' 年 '))} 月</h2><p>靈動力肢體開發有限公司</p><p>姓名：${esc(e.name || r.name)}　　類型：${esc(r.wageType)}　　總工時：${r.hours} 小時</p>
       <table><tbody>${items.map(([k, v]) => `<tr><td>${k}</td><td class="r">${v < 0 ? '－' : ''}${money(Math.abs(v))}</td></tr>`).join('')}<tr class="total"><td>實付金額</td><td class="r">${money(Math.round(r.netWage))}</td></tr></tbody></table>
-      <table><thead><tr><th>日期</th><th>班表</th><th>上班</th><th>下班</th><th>休息</th><th>工時</th><th>遲到(分)</th><th>請假</th></tr></thead><tbody>${r.days.map(d => `<tr><td>${d.date}</td><td>${esc(d.shift)}</td><td>${d.in}</td><td>${d.out}</td><td>${d.break}</td><td>${d.hours}</td><td>${d.late || ''}</td><td>${esc(d.leave)}</td></tr>`).join('')}</tbody></table>
+      <table><thead><tr><th>日期</th><th>班表</th><th>上班</th><th>下班</th><th>休息</th><th>工時</th><th>遲到(分)</th><th>請假</th></tr></thead><tbody>${r.days.map(d => `<tr><td>${d.date}</td><td>${esc(d.shift || (d.holiday ? '國定' : ''))}</td><td>${d.in}</td><td>${d.out}</td><td>${d.break}</td><td>${d.hours}</td><td>${d.late || ''}</td><td>${esc(d.leave)}</td></tr>`).join('')}</tbody></table>
       <p>${r.grade ? '本單未扣除勞退自提及所得稅。' : '本單未扣除勞健保、勞退自提及所得稅。'}</p><p>員工簽名：＿＿＿＿＿＿＿＿　　日期：＿＿＿＿＿＿</p></div>`;
   }).join('');
   window.print();
