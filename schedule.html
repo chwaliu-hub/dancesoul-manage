@@ -84,7 +84,6 @@
     #printArea .week { min-width:0; font-size:11px; margin-bottom:1.6mm; border-color:#B9AE9E; border-radius:6px; break-inside:avoid; }
     #printArea .week th, #printArea .week td { height:4.1mm; padding:0 1px; line-height:1.15; border-color:#D8CDBD; }
     #printArea .week thead th { background:#EFE7DA; font-size:12px; vertical-align:middle; }
-    #printArea .week thead .hol { font-size:11px; white-space:nowrap; }
     #printArea .week .g { width:11mm; } #printArea .week .t { width:22mm; font-size:10.5px; color:#444; }
     #printArea .week .g b { font-size:10.5px; padding:0 4px; }
     #printArea .name { padding:0 6px; line-height:1.3; border-radius:7px; }
@@ -297,7 +296,7 @@ function buildTable(forPrint) {
     const head = (d, i) => {
       if (!d) return `<th${we(i)}></th>`;
       const ds = toDateStr(d), hol = dayIsHoliday(ds), wd = '一二三四五六日'[i];
-      if (forPrint) return `<th${we(i)}><span class="${hol ? 'hol' : ''}">${d.getMonth()+1}/${d.getDate()}（${wd}）${hol ? '國定 2倍薪' : ''}</span></th>`;
+      if (forPrint) return `<th${we(i)}><span class="${hol ? 'hol' : ''}">${d.getMonth()+1}/${d.getDate()}（${wd}）${hol ? '國定' : ''}</span></th>`;
       const off = employees.filter(e => leaves[keyOf(e.id, ds)]).map(e => esc(e.name)).join('、');
       return `<th${we(i)}><button class="day${hol ? ' hol' : ''}${ds === today ? ' today' : ''}" data-day="${ds}" aria-pressed="${hol}" aria-label="${label(d)} 國定假日"><small>週${wd}${hol ? '・國定' : ''}</small><b>${d.getDate()}</b>${hol ? '<em>出勤 2 倍薪</em>' : ''}${off ? `<i>請假：${off}</i>` : ''}</button></th>`;
     };
