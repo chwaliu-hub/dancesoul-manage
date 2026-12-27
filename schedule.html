@@ -28,6 +28,9 @@
   .person.on { background:var(--accent); color:#FFF; }
   .hint { font-size:17px; line-height:1.7; color:var(--muted); margin-bottom:16px; }
 
+  .offdays { display:grid; gap:8px; margin-bottom:16px; font-size:18px; line-height:1.6; }
+  .offdays .bad { color:var(--red); } .offdays .good { color:#3B6B46; }
+
   /* ── 月班表：一週一張卡片 ── */
   .roster { overflow-x:auto; }
   .week { width:100%; min-width:1100px; table-layout:fixed; border-collapse:separate; border-spacing:0; background:var(--card); border:1px solid var(--line); border-radius:18px; margin-bottom:18px; font-size:18px; }
@@ -54,7 +57,7 @@
   .week .copy:hover { background:var(--accent-pale); }
   .week .etc td { font-size:17px; } .week .etc button { min-height:32px; }
   .name { display:inline-block; background:var(--c); border-radius:14px; padding:2px 11px; font-weight:700; line-height:1.5; }
-  .name u { margin-left:5px; padding:1px 6px; border-radius:8px; text-decoration:none; font-size:14px; background:var(--red); color:#FFF; }
+  .name u { display:inline-block; white-space:nowrap; margin-left:5px; padding:1px 6px; border-radius:8px; text-decoration:none; font-size:14px; background:var(--red); color:#FFF; }
   .name.me { background:var(--accent); color:#FFF; }
   .name.new { box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--accent); margin:2px 4px; }
 
@@ -104,6 +107,7 @@
     </div>
     <div class="people" id="people"></div>
     <div class="hint">先點上面的人名，再點班表的格子排進去；再點一次就取消。點日期可以標記國定假日。<br>休假日來上班要算加班費：先點人名，按「標記加班」，再點他那天的班；再點一次取消。</div>
+    <div class="offdays" id="offDays"></div>
     <div id="grid"><div class="empty-hint">載入中…</div></div>
     <div class="toolbar bar">
       <button class="btn" id="saveBtn" onclick="saveSchedule()" disabled>儲存班表</button>
@@ -331,7 +335,31 @@ function buildTable(forPrint) {
     return h + (!forPrint || any ? row : '') + '</tbody></table>';
   }).join('') + '</div>';
 }
+// 正職排休：應休＝當月的六日天數；國定假日另外列，不算在排休裡
+// 標「加班」的那天算休假日；請假的日子不算排休
+function offDays(e, month) {
+  const r = { due: 0, off: 0, work: 0, holWork: 0, holOff: 0, leave: 0 };
+  for (let d = new Date(month + '-01T00:00:00'); toDateStr(d).slice(0, 7) === month; d.setDate(d.getDate() + 1)) {
+    const ds = toDateStr(d), v = valueOf(keyOf(e.id, ds)), on = segsOf(v).length > 0;
+    if (isWeekend(d)) r.due++;
+    if (on) r.work++;
+    if (dayIsHoliday(ds)) { if (on) r.holWork++; else r.holOff++; }
+    else if (!on && leaves[keyOf(e.id, ds)]) r.leave++;
+    else if (!on || isOt(v)) r.off++;
+  }
+  return r;
+}
+function renderOffDays() {
+  const month = document.getElementById('month').value;
+  document.getElementById('offDays').innerHTML = employees.filter(e => typeOf(e) === 'FT').map(e => {
+    const r = offDays(e, month), diff = r.off - r.due;
+    const more = [diff && `<b class="bad">${diff > 0 ? '多' : '少'} ${Math.abs(diff)} 天</b>`, !diff && '<b class="good">剛好</b>', r.holWork && `國定假日上班 ${r.holWork} 天`, r.holOff && `國定假日放假 ${r.holOff} 天`, r.leave && `請假 ${r.leave} 天`].filter(Boolean).join('　');
+    return `<div><span class="name" style="--c:${colorOf(e)}">${esc(e.name)}</span> ${r.work ? `應休 ${r.due} 天，排休 <b>${r.off}</b> 天　${more}` : '這個月還沒排班'}</div>`;
+  }).join('');
+}
+
 function render() {
+  renderOffDays();
   document.getElementById('grid').innerHTML = buildTable(false);
   const n = Object.keys(edits).length;
   document.getElementById('dirty').textContent = n ? `有 ${n} 筆還沒儲存` : '';
