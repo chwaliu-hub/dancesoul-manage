@@ -54,6 +54,7 @@
   .week .copy:hover { background:var(--accent-pale); }
   .week .etc td { font-size:17px; } .week .etc button { min-height:32px; }
   .name { display:inline-block; background:var(--c); border-radius:14px; padding:2px 11px; font-weight:700; line-height:1.5; }
+  .name u { margin-left:5px; padding:1px 6px; border-radius:8px; text-decoration:none; font-size:14px; background:var(--red); color:#FFF; }
   .name.me { background:var(--accent); color:#FFF; }
   .name.new { box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--accent); margin:2px 4px; }
 
@@ -102,7 +103,7 @@
       <button class="btn btn-outline" onclick="moveMonth(1)">下個月 →</button>
     </div>
     <div class="people" id="people"></div>
-    <div class="hint">先點上面的人名，再點班表的格子排進去；再點一次就取消。點日期可以標記國定假日。</div>
+    <div class="hint">先點上面的人名，再點班表的格子排進去；再點一次就取消。點日期可以標記國定假日。<br>休假日來上班要算加班費：先點人名，按「標記加班」，再點他那天的班；再點一次取消。</div>
     <div id="grid"><div class="empty-hint">載入中…</div></div>
     <div class="toolbar bar">
       <button class="btn" id="saveBtn" onclick="saveSchedule()" disabled>儲存班表</button>
@@ -156,6 +157,7 @@ let leaves = {};       // 請假的人 { "員工ID_日期": true }，不含假�
 let edits = {};        // 還沒儲存的修改（換月也會保留）
 let history = [];      // 復原用
 let holidays = {};     // 標記為國定假日的日期
+let otMode = false;    // 「標記加班」按下時，點班表是標記，不是增減
 let who = '';          // 目前選的員工 ID
 let loadNo = 0;
 let otherDate = '';
@@ -185,13 +187,14 @@ function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
 const isHol = v => v.startsWith('國定');
-const segsOf = v => v.replace(/^國定\s*/, '').split(',').map(x => x.replace(/\s/g, '')).filter(Boolean);
+const isOt = v => /^(國定\s*)?加班/.test(v); // 休假日來上班
+const segsOf = v => v.replace(/^國定\s*/, '').replace(/^加班\s*/, '').split(',').map(x => x.replace(/\s/g, '')).filter(Boolean);
 const keyOf = (id, ds) => `${id}_${ds}`;
 const isWeekend = d => d.getDay() % 6 === 0;
 function valueOf(key) { return key in edits ? edits[key] : (schedCache[key] || ''); }
-function setSegs(id, ds, segs, hol = dayIsHoliday(ds)) {
+function setSegs(id, ds, segs, hol = dayIsHoliday(ds), ot = isOt(valueOf(keyOf(id, ds)))) {
   const key = keyOf(id, ds);
-  const v = segs.length ? (hol ? '國定 ' : '') + [...segs].sort().join(',') : '';
+  const v = segs.length ? (hol ? '國定 ' : '') + (ot ? '加班 ' : '') + [...segs].sort().join(',') : '';
   if (v === (schedCache[key] || '')) delete edits[key]; else edits[key] = v;
 }
 function dayIsHoliday(ds) {
@@ -262,9 +265,11 @@ function renderPeople() {
   document.getElementById('people').innerHTML = ['PT', 'FT'].map(t => {
     const list = employees.filter(e => typeOf(e) === t);
     return list.length ? `<span>${t === 'PT' ? 'PT' : 'FT 正職'}</span>${list.map(chip).join('')}` : '';
-  }).join('') || '<span>尚無員工，請先到管理後台新增</span>';
+  }).join('') + (who ? `<button class="btn ${otMode ? '' : 'btn-outline'}" id="otBtn" aria-pressed="${otMode}">${otMode ? '標記加班中，點這裡結束' : '標記加班'}</button>` : '') || '<span>尚無員工，請先到管理後台新增</span>';
 }
 document.getElementById('people').addEventListener('click', e => {
+  if (e.target.id === 'otBtn') { otMode = !otMode; renderPeople(); return; }
+  otMode = false;
   const b = e.target.closest('button');
   if (!b) return;
   who = b.dataset.id === who ? '' : b.dataset.id;
@@ -287,7 +292,7 @@ function buildTable(forPrint) {
   const label = d => `${d.getMonth()+1}月${d.getDate()}日`;
   const name = (e, ds, extra = '') => {
     const cls = forPrint ? '' : [e.id === who && ' me', keyOf(e.id, ds) in edits && ' new'].filter(Boolean).join('');
-    return `<span class="name${cls}" style="--c:${colorOf(e)}">${esc(e.name)}${leaves[keyOf(e.id, ds)] ? '（假）' : ''}${extra}</span>`;
+    return `<span class="name${cls}" style="--c:${colorOf(e)}">${esc(e.name)}${leaves[keyOf(e.id, ds)] ? '（假）' : ''}${extra}${!forPrint && isOt(valueOf(keyOf(e.id, ds))) ? '<u>加班</u>' : ''}</span>`;
   };
   // 週一到週五、中間放週末的時間、週六日
   const line = (w, cell, mid) => w.slice(0, 5).map((d, i) => cell(d, i)).join('') + mid + w.slice(5).map((d, i) => cell(d, i + 5)).join('');
@@ -348,7 +353,8 @@ document.getElementById('grid').addEventListener('click', e => {
   const segs = segsOf(valueOf(keyOf(who, ds)));
   remember();
   if (!segs.includes(time) && leaves[keyOf(who, ds)]) toast(`提醒：${emp.name} 這天請假`);
-  setSegs(who, ds, segs.includes(time) ? segs.filter(t => t !== time) : [...segs, time]);
+  if (otMode) setSegs(who, ds, [...new Set([...segs, time])], undefined, !(segs.includes(time) && isOt(valueOf(keyOf(who, ds)))));
+  else setSegs(who, ds, segs.includes(time) ? segs.filter(t => t !== time) : [...segs, time]);
   render();
 });
 
@@ -356,7 +362,9 @@ function openOther(emp, ds) {
   const times = slotsFor(new Date(ds + 'T00:00:00')).map(x => x.time);
   const segs = segsOf(valueOf(keyOf(who, ds)));
   if (segs.some(t => !times.includes(t))) { // 已經有其他時間的班＝取消
-    remember(); setSegs(who, ds, segs.filter(t => times.includes(t))); render(); return;
+    remember();
+    if (otMode) setSegs(who, ds, segs, undefined, !isOt(valueOf(keyOf(who, ds)))); else setSegs(who, ds, segs.filter(t => times.includes(t)));
+    render(); return;
   }
   otherDate = ds;
   document.getElementById('otherWho').textContent = `${emp.name}　${Number(ds.slice(5,7))}月${Number(ds.slice(8))}日`;
@@ -368,7 +376,7 @@ function saveOther(e) {
   if (a >= b) { toast('下班時間要晚於上班時間'); return; }
   const segs = segsOf(valueOf(keyOf(who, otherDate)));
   remember();
-  setSegs(who, otherDate, [...new Set([...segs, `${a}-${b}`])]);
+  setSegs(who, otherDate, [...new Set([...segs, `${a}-${b}`])], undefined, otMode || undefined);
   document.getElementById('otherDlg').close();
   render();
 }
