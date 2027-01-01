@@ -250,6 +250,7 @@ async function loadMonth() {
     // 連上個月一起讀，第一週才能複製上週
     const months = [shiftMonth(curMonth(), -1), curMonth()];
     const all = await Promise.all(months.map(month => apiFetch('getSchedule', { month })));
+    const off = await apiFetch('getLeaves', { startDate: months[1] + '-01', endDate: months[1] + '-31' }); // 要知道假別，補休才算得對
     all.forEach((res, i) => {
       if (!res.scheduleMap) throw new Error(res.message || '載入失敗');
       Object.keys(schedCache).forEach(k => { if (k.slice(-10, -3) === months[i]) delete schedCache[k]; });
@@ -257,6 +258,7 @@ async function loadMonth() {
       Object.assign(schedCache, res.scheduleMap);
       Object.assign(leaves, res.leaveMap);
     });
+    off.data.forEach(l => { const k = keyOf(l.empId, l.date); if (leaves[k] !== '補休') leaves[k] = l.type; });
   } catch(e) {
     if (no === loadNo) gridHint('班表載入失敗，請重新選擇月份再試一次');
     return;
@@ -335,26 +337,27 @@ function buildTable(forPrint) {
     return h + (!forPrint || any ? row : '') + '</tbody></table>';
   }).join('') + '</div>';
 }
-// 正職排休：應休＝當月的六日天數；國定假日另外列，不算在排休裡
-// 標「加班」的那天算休假日；請假的日子不算排休
+// 正職排休：應休＝當月六日天數＋國定假日天數
+// 沒上班、標「加班」、補休的日子都算休到；特休、病假、事假等不算
 function offDays(e, month) {
-  const r = { due: 0, off: 0, work: 0, holWork: 0, holOff: 0, leave: 0 };
+  const r = { weekend: 0, hol: 0, holWork: 0, off: 0, work: 0, comp: 0, leave: 0 };
   for (let d = new Date(month + '-01T00:00:00'); toDateStr(d).slice(0, 7) === month; d.setDate(d.getDate() + 1)) {
-    const ds = toDateStr(d), v = valueOf(keyOf(e.id, ds)), on = segsOf(v).length > 0;
-    if (isWeekend(d)) r.due++;
+    const ds = toDateStr(d), v = valueOf(keyOf(e.id, ds)), on = segsOf(v).length > 0, leave = leaves[keyOf(e.id, ds)];
+    if (isWeekend(d)) r.weekend++;
+    if (dayIsHoliday(ds)) { r.hol++; if (on) r.holWork++; }
     if (on) r.work++;
-    if (dayIsHoliday(ds)) { if (on) r.holWork++; else r.holOff++; }
-    else if (!on && leaves[keyOf(e.id, ds)]) r.leave++;
-    else if (!on || isOt(v)) r.off++;
+    if (on ? isOt(v) : !leave || leave === '補休') r.off++;
+    if (!on && leave) r[leave === '補休' ? 'comp' : 'leave']++;
   }
   return r;
 }
 function renderOffDays() {
   const month = document.getElementById('month').value;
   document.getElementById('offDays').innerHTML = employees.filter(e => typeOf(e) === 'FT').map(e => {
-    const r = offDays(e, month), diff = r.off - r.due;
-    const more = [diff && `<b class="bad">${diff > 0 ? '多' : '少'} ${Math.abs(diff)} 天</b>`, !diff && '<b class="good">剛好</b>', r.holWork && `國定假日上班 ${r.holWork} 天`, r.holOff && `國定假日放假 ${r.holOff} 天`, r.leave && `請假 ${r.leave} 天`].filter(Boolean).join('　');
-    return `<div><span class="name" style="--c:${colorOf(e)}">${esc(e.name)}</span> ${r.work ? `應休 ${r.due} 天，排休 <b>${r.off}</b> 天　${more}` : '這個月還沒排班'}</div>`;
+    const r = offDays(e, month), due = r.weekend + r.hol, diff = r.off - due;
+    const short = diff < 0 && -diff <= r.holWork ? '（國定假日有上班，給雙薪或補休）' : '';
+    const more = [diff ? `<b class="bad">${diff > 0 ? '多' : '少'} ${Math.abs(diff)} 天</b>${short}` : '<b class="good">剛好</b>', r.comp && `其中補休 ${r.comp} 天`, r.leave && `另外請假 ${r.leave} 天`].filter(Boolean).join('　');
+    return `<div><span class="name" style="--c:${colorOf(e)}">${esc(e.name)}</span> ${r.work ? `應休 ${due} 天${r.hol ? `（六日 ${r.weekend}＋國定 ${r.hol}）` : ''}，實休 <b>${r.off}</b> 天　${more}` : '這個月還沒排班'}</div>`;
   }).join('');
 }
 
