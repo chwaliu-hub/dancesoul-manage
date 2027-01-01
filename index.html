@@ -146,10 +146,10 @@
   /* ── 人事 ── */
   .main { min-width:0; }
   #tab-employees th, #tab-employees td { padding:10px 7px; } #tab-employees td .btn-sm { padding:5px 9px; }
-  #tab-employees table { font-size:18px; } #tab-employees th { font-size:18px; } #tab-employees .btn-sm { font-size:18px; }
+  #tab-employees table, #doSum table { font-size:18px; } #tab-employees th, #doSum th { font-size:18px; } #tab-employees .btn-sm { font-size:18px; }
   #tab-employees .num { text-align:center; font-weight:700; }
   .hr-low { color:var(--accent); }
-  #tab-employees td small { display:block; font-size:17px; color:var(--muted); margin-top:2px; }
+  #tab-employees td small, #doSum small { display:block; font-size:17px; color:var(--muted); margin-top:2px; }
   #tab-employees td small.hr-low { color:var(--accent); }
   .none { color:var(--muted); }
   tr.left td { opacity:.55; }
@@ -293,6 +293,13 @@
         <div class="hr-note">請整天填 8 小時，連續幾天要一天一天登記。特休、補休會自動扣掉剩餘天數。薪資計算：特休、補休、婚假、喪假、公假照給；病假、生理假給一半；事假、家庭照顧假不給。</div>
       </div>
       <div class="card">
+        <div class="card-title">請假總結</div>
+        <div class="toolbar"><label>年份 <select id="doYear" onchange="loadLeaveSum()"></select></label></div>
+        <div id="doSum"></div>
+        <div class="hr-note">8 小時算 1 天。「特休剩餘」過去的年份算到 12/31，今年算到今天。</div>
+      </div>
+      <div class="card">
+        <div class="card-title">每月明細</div>
         <div class="toolbar"><label>月份 <input type="month" max="9999-12" id="doMonth" onchange="loadDayOffs()"></label></div>
         <div class="hr-list" id="doList"></div>
       </div>
@@ -516,6 +523,7 @@ async function loadEmployees() {
   renderEmpFilterOptions();
   loadIssues();
   loadDayOffs();
+  loadLeaveSum();
 }
 function renderEmpFilterOptions() {
   const sel = document.getElementById('attEmpFilter');
@@ -642,6 +650,22 @@ async function loadDayOffs() {
   const nameOf = id => employees.find(e => e.id === id)?.name || '';
   $('doList').innerHTML = list.map(r => `<div class="hr-item"><span>${esc(r.date)}</span><b>${esc(nameOf(r.empId))}</b><span>${esc(r.type)} ${r.hours} 小時</span><span>${esc(r.note)}</span><span class="gap"></span><button class="btn-danger btn-sm" data-src="${esc(r.src)}" data-id="${esc(r.id)}">刪除</button></div>`).join('') || '<div class="empty-hint">這個月沒有人請假</div>';
 }
+const SUM_TYPES = ['特休', '補休', '病假', '生理假', '事假', '家庭照顧假', '婚假', '喪假', '公假', '其他（不給薪）'];
+const dayHour = h => [h >= 8 && `${Math.floor(h / 8)} 天`, h % 8 && `${h % 8} 小時`].filter(Boolean).join(' ') || '—';
+async function loadLeaveSum() {
+  const year = $('doYear').value, today = ymd(new Date()), at = year === today.slice(0, 4) ? today : year + '-12-31';
+  let list;
+  try { list = await hrApi('getLeaves', { startDate: year + '-01-01', endDate: year + '-12-31' }); }
+  catch(e) { $('doSum').innerHTML = `<div class="empty-hint">載入失敗：${esc(e.message)}</div>`; return; }
+  if ($('doYear').value !== year) return; // 等資料時又換了年份
+  const sum = (id, type) => list.filter(r => r.empId === id && (!type || r.type === type)).reduce((n, r) => n + r.hours, 0);
+  const types = SUM_TYPES.filter(t => list.some(r => r.type === t));
+  const people = staff.filter(e => e.clockId && (e.type === '正職' && e.status === '在職' || sum(e.clockId)));
+  $('doSum').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>姓名</th>${types.map(t => `<th>${t}</th>`).join('')}<th>合計</th><th>特休剩餘</th></tr></thead><tbody>` + people.map(e => {
+    const l = e.startDate ? leaveOf({ ...e, id: e.hrId }, at) : null;
+    return `<tr><td><b>${esc(e.nick || e.name)}</b></td>${types.map(t => `<td>${dayHour(sum(e.clockId, t))}</td>`).join('')}<td><b>${dayHour(sum(e.clockId))}</b></td><td>${!l ? '<span class="none">到職日未填</span>' : l.end ? `<b class="hr-low">${l.left}</b> / ${l.total} 天<small>${l.end} 到期</small>` : '還沒滿半年'}</td></tr>`;
+  }).join('') + '</tbody></table></div>';
+}
 let dayOffBusy = false;
 async function addDayOff(ev) {
   ev.preventDefault();
@@ -748,15 +772,15 @@ function addMonths(d, n) { // 遇到月底不會溢到下個月（例如 8/31 �
   r.setDate(Math.min(d.getDate(), new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate()));
   return r;
 }
-function monthsWorked(startDate) {
-  const s = localDate(startDate), t = localDate(ymd(new Date()));
+function monthsWorked(startDate, at = ymd(new Date())) {
+  const s = localDate(startDate), t = localDate(at);
   let n = (t.getFullYear() - s.getFullYear()) * 12 + t.getMonth() - s.getMonth();
   if (addMonths(s, n) > t) n--;
   return Math.max(n, 0);
 }
 // 勞基法第 38 條
-function annualLeave(startDate) {
-  const m = monthsWorked(startDate), y = Math.floor(m / 12);
+function annualLeave(startDate, at) {
+  const m = monthsWorked(startDate, at), y = Math.floor(m / 12);
   if (m < 6) return 0;
   if (y < 1) return 3;
   if (y < 2) return 7;
@@ -766,16 +790,16 @@ function annualLeave(startDate) {
   return Math.min(15 + (y - 10) + 1, 30);
 }
 // 目前這一期特休的起訖日
-function leavePeriod(e) {
-  const s = localDate(e.startDate), m = monthsWorked(e.startDate), year = new Date().getFullYear();
+function leavePeriod(e, at = ymd(new Date())) {
+  const s = localDate(e.startDate), m = monthsWorked(e.startDate, at), year = at.slice(0, 4);
   if (e.leaveType === 'calendar') return { start: `${year}-01-01`, end: `${year}-12-31` };
   if (m < 6) return { start: ymd(addMonths(s, 6)), end: '' };
   const from = m < 12 ? addMonths(s, 6) : addMonths(s, Math.floor(m / 12) * 12);
   const end = addMonths(s, m < 12 ? 12 : (Math.floor(m / 12) + 1) * 12); end.setDate(end.getDate() - 1);
   return { start: ymd(from), end: ymd(end) };
 }
-function leaveOf(e) {
-  const p = leavePeriod(e), total = annualLeave(e.startDate);
+function leaveOf(e, at) { // at：算到哪一天，沒給就是今天
+  const p = leavePeriod(e, at), total = annualLeave(e.startDate, at);
   const used = hrLeaves.filter(l => l.empId === e.id && p.end && l.date >= p.start && l.date <= p.end).reduce((s, l) => s + Number(l.days), 0);
   return { ...p, total, used, left: total - used };
 }
@@ -903,6 +927,7 @@ initAttDefaults();
 initPayrollDefault();
 $('doMonth').value = ymd(new Date()).slice(0, 7);
 $('doDate').value = ymd(new Date());
+for (let y = new Date().getFullYear(); y >= 2026; y--) $('doYear').add(new Option(y + ' 年', y));
 if (location.hash === '#schedule') switchTab('schedule');
 if (session) startApp(); else showLogin();
 </script>
