@@ -510,6 +510,7 @@ async function loadEmployees() {
   try {
     [staff, hrLeaves, hrComps] = await Promise.all([hrApi('getStaff'), hrApi('getLeaveRecords'), hrApi('getCompTime')]);
   } catch(e) { $('hrContent').innerHTML = `<div class="empty-hint">載入失敗：${esc(e.message)}</div>`; return; }
+  staff.sort((a, b) => (b.type === '正職') - (a.type === '正職')); // 正職排上面
   employees = staff.filter(e => e.clockId).map(e => ({ id: e.clockId, name: e.nick }));
   renderStaff();
   renderEmpFilterOptions();
@@ -671,7 +672,7 @@ async function loadPayroll() {
   try {
     const [res, iss] = await Promise.all([apiFetch('getPayroll', { month }), hrApi('getIssues', { startDate: month + '-01', endDate: month + '-31' })]);
     if (!res.payroll) throw new Error(res.message);
-    payrollRows = res.payroll;
+    payrollRows = res.payroll.sort((a, b) => (b.wageType === '正職') - (a.wageType === '正職'));
     payrollMonth = month;
     renderPayrollTable();
     const n = iss.list.length, blank = payrollRows.filter(r => r.wageType === '薪資未填').map(r => r.name).join('、');
