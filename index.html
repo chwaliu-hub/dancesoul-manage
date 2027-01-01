@@ -241,6 +241,7 @@
       <div class="card">
         <div class="card-title">需要處理的打卡</div>
         <div id="issueList"><div class="empty-hint">載入中…</div></div>
+        <button class="btn btn-outline" id="otPrint" style="margin-top:14px" onclick="printOt()" hidden>列印加班單（給老闆簽名）</button>
         <details id="otDone" hidden><summary>已經決定的加班</summary><div id="otDoneList"></div></details>
       </div>
       <div class="card">
@@ -629,8 +630,15 @@ async function loadIssues() {
   issues = res.list;
   $('issueList').innerHTML = issues.map((r, i) => `<div class="hr-item"><span>${esc(r.date)}</span><b>${esc(r.name)}</b><span>${esc(r.text)}</span><span class="gap"></span>${r.type === 'ot' ? `<button class="btn btn-sm" data-i="${i}" data-act="同意">同意</button><button class="btn btn-outline btn-sm" data-i="${i}" data-act="不算">不算</button>` : `<button class="btn btn-outline btn-sm" data-i="${i}" data-act="punch">補打卡</button>`}${r.type === 'absent' ? `<button class="btn btn-outline btn-sm" data-i="${i}" data-act="leave">登記請假</button>` : ''}</div>`).join('')
     || `<div class="empty-hint">${res.started ? '上個月到今天都沒有要處理的' : '開始有人打卡後，漏打卡、排班沒來、晚下班的人會列在這裡'}</div>`;
+  $('otPrint').hidden = !issues.some(r => r.type === 'ot' && r.reason);
   $('otDone').hidden = !res.done.length;
-  $('otDoneList').innerHTML = res.done.map(r => `<div class="hr-item"><span>${esc(r.date)}</span><b>${esc(r.name)}</b><span>${r.decision === '例會' ? `週一例會，自動算加班 ${r.hours} 小時` : r.decision === '同意' ? `同意，加班 ${r.hours} 小時` : '不算加班'}</span><span class="gap"></span><button class="btn btn-outline btn-sm" data-emp="${esc(r.empId)}" data-date="${esc(r.date)}" data-to="${r.decision === '例會' ? '不算' : ''}">${r.decision === '例會' ? '改成不算' : '取消決定'}</button></div>`).join('');
+  $('otDoneList').innerHTML = res.done.map(r => `<div class="hr-item"><span>${esc(r.date)}</span><b>${esc(r.name)}</b><span>${r.decision === '例會' ? `週一例會，自動算加班 ${r.hours} 小時` : r.decision === '同意' ? `同意，加班 ${r.hours} 小時` : '不算加班'}${r.reason ? `（${esc(r.reason)}）` : ''}</span><span class="gap"></span><button class="btn btn-outline btn-sm" data-emp="${esc(r.empId)}" data-date="${esc(r.date)}" data-to="${r.decision === '例會' ? '不算' : ''}">${r.decision === '例會' ? '改成不算' : '取消決定'}</button></div>`).join('');
+}
+// 加班單：還沒決定、員工已經填事由的，一張列完給老闆簽
+function printOt() {
+  const rows = issues.filter(r => r.type === 'ot' && r.reason);
+  $('printArea').innerHTML = `<h2>加班申請單</h2><p>靈動力肢體開發有限公司　　列印日期：${ymd(new Date())}</p><table style="font-size:15px"><thead><tr><th>日期</th><th>姓名</th><th>班表下班</th><th>實際下班</th><th>加班時數</th><th style="width:30%">事由</th><th style="width:13%">員工簽名</th><th style="width:13%">老闆簽名</th></tr></thead><tbody>${rows.map(r => `<tr style="height:56px"><td>${esc(r.date)}</td><td>${esc(r.name)}</td><td>${esc(r.end)}</td><td>${esc(r.out)}</td><td>${r.hours} 小時</td><td>${esc(r.reason)}</td><td></td><td></td></tr>`).join('')}</tbody></table>`;
+  window.print();
 }
 const decideOt = (empId, date, decision) => hrDo('decideOt', { empId, date, decision }, decision === '同意' ? '已同意加班' : decision ? '這天不算加班' : '已取消決定');
 $('otDoneList').addEventListener('click', ev => { const { emp, date, to } = ev.target.dataset; if (emp) decideOt(emp, date, to); });
