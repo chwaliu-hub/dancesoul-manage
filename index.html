@@ -284,6 +284,11 @@
     <!-- ③ 請假 -->
     <div class="tab-page" id="tab-leave">
       <div class="card">
+        <div class="card-title">員工的假單</div>
+        <div class="hr-list" id="reqList"></div>
+        <div class="hr-note">員工用手機填寫，寄給老闆簽核。老闆准假後，會自動寫進下面的請假明細。</div>
+      </div>
+      <div class="card">
         <div class="card-title">登記請假</div>
         <form class="toolbar" onsubmit="addDayOff(event)">
           <label>員工 <select id="doEmp" required></select></label>
@@ -525,6 +530,7 @@ async function loadEmployees() {
   renderEmpFilterOptions();
   loadIssues();
   loadDayOffs();
+  loadRequests();
 }
 function renderEmpFilterOptions() {
   const sel = document.getElementById('attEmpFilter');
@@ -674,6 +680,21 @@ async function loadDayOffs() {
   }).join('') + '</tbody></table></div>';
 }
 let dayOffBusy = false;
+// 員工自己填的假單
+async function loadRequests() {
+  let list;
+  try { list = await hrApi('getLeaveRequests'); }
+  catch(e) { $('reqList').innerHTML = `<div class="empty-hint">載入失敗：${esc(e.message)}</div>`; return; }
+  $('reqList').innerHTML = list.map(r => `<div class="hr-item"><b>${esc(r.status)}</b><b>${esc(r.name)}</b><span>${esc(r.type)}　${r.days.map(([d, h]) => `${esc(d)} ${h} 小時`).join('、')}${r.time === '整天' ? '' : `（${esc(r.time)}）`}</span><span>${esc(r.reason)}</span>${r.by ? `<span>${esc(r.by)}簽核${r.note ? '：' + esc(r.note) : ''}</span>` : ''}${r.files.map((f, i) => `<a href="https://drive.google.com/file/d/${encodeURIComponent(f)}/view" target="_blank" rel="noopener">看證明${r.files.length > 1 ? i + 1 : ''}</a>`).join('')}${r.type === '病假' && !r.files.length && ['待簽核', '准假'].includes(r.status) ? '<b class="hr-low">還沒補證明</b>' : ''}<span class="gap"></span>${r.status === '待簽核' ? `<button class="btn btn-outline btn-sm" data-id="${esc(r.id)}">重寄給老闆</button>` : ''}</div>`).join('') || '<div class="empty-hint">還沒有員工送出假單</div>';
+}
+$('reqList').addEventListener('click', async ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  b.disabled = true;
+  try { const res = await apiFetch('resendLeave', { id: b.dataset.id }); toast(res.success ? '已重寄' : res.message); }
+  catch(e) { toast('重寄失敗：' + e.message); }
+  loadRequests();
+});
 async function addDayOff(ev) {
   ev.preventDefault();
   if (dayOffBusy) return;
