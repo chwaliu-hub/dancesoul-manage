@@ -30,6 +30,7 @@
 
   .offdays { display:grid; gap:8px; margin-bottom:16px; font-size:18px; line-height:1.6; }
   .offdays .bad { color:var(--red); } .offdays .good { color:#3B6B46; }
+  .offdays summary { cursor:pointer; } .offdays details table { margin:6px 0 10px 24px; border-spacing:0; } .offdays details td { padding:5px 22px 5px 0; border-bottom:1px solid var(--line); font-size:18px; }
 
   /* ── 月班表：一週一張卡片 ── */
   .roster { overflow-x:auto; }
@@ -351,13 +352,35 @@ function offDays(e, month) {
   }
   return r;
 }
+// 班表時數：同一天重疊的班（例如 11:30-15:30、15:00-19:30）只算一次
+function mergedSegs(v) {
+  const min = t => t.split(':')[0] * 60 + +t.split(':')[1], out = [];
+  segsOf(v).map(x => x.split('-')).sort((a, b) => min(a[0]) - min(b[0])).forEach(([a, b]) => {
+    const last = out[out.length - 1];
+    if (last && min(a) <= min(last[1])) { if (min(b) > min(last[1])) last[1] = b; } else out.push([a, b]);
+  });
+  return { text: out.map(x => x.join('–')).join('、'), hours: out.reduce((n, [a, b]) => n + min(b) - min(a), 0) / 60 };
+}
+function ptHours(e, month) {
+  const days = [];
+  for (let d = new Date(month + '-01T00:00:00'); toDateStr(d).slice(0, 7) === month; d.setDate(d.getDate() + 1)) {
+    const ds = toDateStr(d), v = valueOf(keyOf(e.id, ds));
+    if (segsOf(v).length) days.push({ label: `${d.getMonth() + 1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`, hol: dayIsHoliday(ds), ...mergedSegs(v) });
+  }
+  const sum = l => l.reduce((n, x) => n + x.hours, 0);
+  return { days, hours: sum(days), hol: sum(days.filter(x => x.hol)) };
+}
 function renderOffDays() {
-  const month = document.getElementById('month').value;
-  document.getElementById('offDays').innerHTML = employees.filter(e => typeOf(e) === 'FT').map(e => {
+  const month = document.getElementById('month').value, box = document.getElementById('offDays');
+  const open = [...box.querySelectorAll('details[open]')].map(x => x.dataset.id); // 排班時重畫，打開的明細不要收起來
+  box.innerHTML = employees.filter(e => typeOf(e) === 'FT').map(e => {
     const r = offDays(e, month), due = r.weekend + r.hol, diff = r.off - due;
     const short = diff < 0 && -diff <= r.holWork ? '（國定假日有上班，給雙薪或補休）' : '';
     const more = [diff ? `<b class="bad">${diff > 0 ? '多' : '少'} ${Math.abs(diff)} 天</b>${short}` : '<b class="good">剛好</b>', r.comp && `其中補休 ${r.comp} 天`, r.leave && `另外請假 ${r.leave} 天`].filter(Boolean).join('　');
     return `<div><span class="name" style="--c:${colorOf(e)}">${esc(e.name)}</span> ${r.work ? `應休 ${due} 天${r.hol ? `（六日 ${r.weekend}＋國定 ${r.hol}）` : ''}，實休 <b>${r.off}</b> 天　${more}` : '這個月還沒排班'}</div>`;
+  }).join('') + employees.filter(e => typeOf(e) === 'PT').map(e => {
+    const r = ptHours(e, month), who = `<span class="name" style="--c:${colorOf(e)}">${esc(e.name)}</span>`;
+    return r.days.length ? `<details data-id="${esc(e.id)}"${open.includes(e.id) ? ' open' : ''}><summary>${who} 上班 ${r.days.length} 天，共 <b>${r.hours}</b> 小時${r.hol ? `（其中國定 ${r.hol} 小時，2 倍薪）` : ''}</summary><table>${r.days.map(x => `<tr><td>${x.label}${x.hol ? ' 國定' : ''}</td><td>${esc(x.text)}</td><td>${x.hours} 小時</td></tr>`).join('')}</table></details>` : `<div>${who} 這個月還沒排班</div>`;
   }).join('');
 }
 
